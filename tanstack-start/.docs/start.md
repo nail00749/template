@@ -112,8 +112,9 @@ const { data } = useQuery(templateQueries.templateDetail(id))
 
 ## Server Functions
 
-Не используются в текущем проекте. API-вызовы идут через Orval + axios
-(`@/shared/api/client.ts`). Если понадобятся — добавить правило сюда.
+Используются для серверных кук (`getSidebarOpen` / `setSidebarOpen` в
+`@/shared/ui/sidebar-cookie`, `setRequestLocale` в `@/shared/lib/i18n`).
+Внешние API-вызовы идут через Orval + `ky` / `XMLHttpRequest` (`@/shared/api/client.ts`).
 
 ## Environment Variables
 

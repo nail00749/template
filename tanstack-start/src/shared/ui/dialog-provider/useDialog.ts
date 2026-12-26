@@ -10,6 +10,7 @@ export interface DialogCloseHandler {
 
 export interface DialogConfig {
   id: string
+  open: boolean
   onDismiss?: () => void
   render: (onClose: DialogCloseHandler) => ReactNode
 }
@@ -25,6 +26,7 @@ export interface DialogManagerReturn {
     props?: T,
   ) => void
   close: (id: string, reason?: DialogCloseReason) => void
+  remove: (id: string) => void
   closeAll: (reason?: DialogCloseReason) => void
   isOpen: (id: string) => boolean
   dialogs: Array<DialogConfig>
@@ -43,6 +45,7 @@ export const useDialogManager = (): DialogManagerReturn => {
       const onDismiss = getOnDismiss(props)
       const config: DialogConfig = {
         id,
+        open: true,
         onDismiss,
         render: (onClose) => {
           const componentProps = Object.assign({}, props, { onClose })
@@ -65,7 +68,7 @@ export const useDialogManager = (): DialogManagerReturn => {
 
   const close = useCallback((id: string, reason: DialogCloseReason = 'dismissed') => {
     const dialog = dialogsRef.current.find((item) => item.id === id)
-    if (!dialog) {
+    if (!dialog || !dialog.open) {
       return
     }
 
@@ -73,27 +76,47 @@ export const useDialogManager = (): DialogManagerReturn => {
       dialog.onDismiss?.()
     }
 
-    const nextDialogs = dialogsRef.current.filter((item) => item.id !== id)
+    const nextDialogs = dialogsRef.current.map((item) =>
+      item.id === id ? { ...item, open: false } : item,
+    )
+    dialogsRef.current = nextDialogs
+    setDialogs(nextDialogs)
+  }, [])
+
+  const remove = useCallback((id: string) => {
+    const nextDialogs = dialogsRef.current.filter((item) => item.id !== id || item.open)
+    if (nextDialogs.length === dialogsRef.current.length) {
+      return
+    }
     dialogsRef.current = nextDialogs
     setDialogs(nextDialogs)
   }, [])
 
   const closeAll = useCallback((reason: DialogCloseReason = 'dismissed') => {
+    const hasOpen = dialogsRef.current.some((dialog) => dialog.open)
+    if (!hasOpen) {
+      return
+    }
+
     if (reason === 'dismissed') {
       for (const dialog of dialogsRef.current) {
-        dialog.onDismiss?.()
+        if (dialog.open) {
+          dialog.onDismiss?.()
+        }
       }
     }
 
-    dialogsRef.current = []
-    setDialogs([])
+    const nextDialogs = dialogsRef.current.map((item) => ({ ...item, open: false }))
+    dialogsRef.current = nextDialogs
+    setDialogs(nextDialogs)
   }, [])
 
-  const isOpen = useCallback((id: string) => dialogs.some((d) => d.id === id), [dialogs])
+  const isOpen = useCallback((id: string) => dialogs.some((d) => d.id === id && d.open), [dialogs])
 
   return {
     open,
     close,
+    remove,
     closeAll,
     isOpen,
     dialogs,

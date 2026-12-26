@@ -20,6 +20,7 @@ src/
 │   ├── app.d.ts            — app typings
 │   └── styles/             — global CSS and fonts
 ├── pages/
+│   ├── dashboard/           — analytics dashboard with TanStack Charts
 │   ├── login/               — login screen
 │   ├── templates/           — templates list and its table
 │   └── template-detail/     — template detail and slide grid

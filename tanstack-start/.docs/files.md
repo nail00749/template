@@ -1,8 +1,11 @@
 # Files
 
-## FileFieldForm
+## FileDropzone & FileFieldForm
 
-Для загрузки файлов в форму используй `FileFieldForm` из `@/shared/ui/form`:
+Для загрузки файлов в форму используй `FileFieldForm` из `@/shared/ui/form`
+(поверх переиспользуемого `FileDropzone` из `@/shared/ui/file-dropzone` с
+поддержкой drag-and-drop, превью изображений, отображения размера файла и
+клиентской валидации):
 
 ```tsx
 <form.AppField name="attachment">
@@ -28,6 +31,10 @@
   нормализуются (`pdf`, `.pdf`, `.PDF` эквивалентны).
 - `allowedMimeTypes` — массив допустимых MIME-типов.
 - `invalidFileMessage` — кастомное сообщение об ошибке.
+- `uploadProgress` (`0..100`) и `onCancelUpload` — встроенный прогресс-бар
+  загрузки и кнопка отмены в карточке файла (данные приходят через
+  `onUploadProgress` в `customInstance`, который автоматически использует
+  `XMLHttpRequest` с `xhr.upload.onprogress` и поддержкой `AbortSignal`).
 
 Default field value is `null`. Use the shared SSR-safe `fileSchema`; to make the
 field required, refine the nullable initial value in the form schema:

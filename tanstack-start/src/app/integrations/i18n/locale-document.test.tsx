@@ -12,6 +12,8 @@ const router = vi.hoisted(() => ({
   invalidate: vi.fn(),
 }))
 
+const setRequestLocaleMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useRouter: () => router,
@@ -22,7 +24,10 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   HeadContent: () => null,
   Scripts: () => null,
 }))
-vi.mock('@/shared/config/env', () => ({ env: { NODE_ENV: 'development' } }))
+vi.mock('@/shared/lib/i18n', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/lib/i18n')>()),
+  setRequestLocale: setRequestLocaleMock,
+}))
 vi.mock('@/widgets/root-error-boundary', () => ({ RootErrorBoundary: () => null }))
 vi.mock('@/widgets/not-found', () => ({ NotFound: () => null }))
 vi.mock('@/shared/ui/sonner', () => ({ Toaster: () => null }))
@@ -37,7 +42,6 @@ afterEach(async () => {
   document.open()
   document.write('<!doctype html><html><head></head><body></body></html>')
   document.close()
-  document.cookie = 'APP_LOCALE=; Path=/; Max-Age=0'
   vi.clearAllMocks()
 })
 
@@ -58,7 +62,7 @@ const documentTree = (
 )
 
 describe('locale document', () => {
-  it('hydrates using the server locale, then switches cookie, text and metadata without running guards', async () => {
+  it('hydrates using the server locale, then switches text, metadata, and persists cookie via server fn without running guards', async () => {
     router.options.context.locale = 'en'
     const serverHtml = renderToString(documentTree)
     expect(serverHtml).toContain('lang="en"')
@@ -66,8 +70,7 @@ describe('locale document', () => {
     document.open()
     document.write(serverHtml)
     document.close()
-    // A cookie changed after the request must not change the first hydration render.
-    document.cookie = 'APP_LOCALE=ru; Path=/'
+
     const recoverableErrors: unknown[] = []
     await act(async () => {
       root = hydrateRoot(document, documentTree, {
@@ -85,7 +88,7 @@ describe('locale document', () => {
     await waitFor(() => expect(document.documentElement.lang).toBe('ru'))
     expect(within(document.body).getByText('Вход в систему')).toBeTruthy()
     expect(document.title).toBe('Вход — Admin Panel')
-    expect(document.cookie).toContain('APP_LOCALE=ru')
+    expect(setRequestLocaleMock).toHaveBeenCalledWith({ data: 'ru' })
     expect(router.update).toHaveBeenCalledWith({ context: { locale: 'ru' } })
     expect(router.invalidate).not.toHaveBeenCalled()
 
@@ -94,7 +97,7 @@ describe('locale document', () => {
       key: 'Enter',
     })
     await waitFor(() => expect(document.documentElement.lang).toBe('en'))
-    expect(document.cookie).toContain('APP_LOCALE=en')
+    expect(setRequestLocaleMock).toHaveBeenCalledWith({ data: 'en' })
     expect(document.title).toBe('Sign in — Admin Panel')
     expect(router.invalidate).not.toHaveBeenCalled()
   })

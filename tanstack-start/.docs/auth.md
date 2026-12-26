@@ -8,7 +8,8 @@ it does not change authentication behavior or backend authorization.
 
 ## Security boundary
 
-Authentication uses an `httpOnly` cookie and Axios `withCredentials: true`.
+Authentication uses an `httpOnly` cookie and `credentials: 'include'` (`ky` /
+`XMLHttpRequest` `withCredentials: true`).
 The cookie name comes from `env.VITE_AUTH_HEADER`.
 
 A frontend route guard improves navigation UX; it is **not authorization**.
@@ -84,9 +85,10 @@ onSuccess: async () => {
 
 ## 401 handling
 
-The Axios client does not redirect automatically. Redirect ownership remains
-with route guards and explicit auth flows. This avoids navigation side effects
-inside transport code and keeps SSR behavior deterministic.
+The API client (`ky` / `uploadWithXhr`) does not redirect automatically.
+Client-side 401 session clearing and navigation ownership live in QueryClient's
+`root-provider.tsx` + route guards. This avoids navigation side effects inside
+transport code and keeps SSR behavior deterministic.
 
 `RootErrorBoundary`/`AuthError` may present a confirmed 401 encountered while a
 critical route is loading. Mutation errors continue to follow the global toast

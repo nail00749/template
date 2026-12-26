@@ -18,12 +18,23 @@ interface ErrorToastMeta {
 declare module '@tanstack/react-table' {
   interface ColumnMeta<TFeatures, TData extends RowData, TValue> {
     noTruncate?: boolean
+    headerLabel?: string
+    align?: 'left' | 'center' | 'right'
+    filter?: {
+      type: 'text' | 'select' | 'date-range'
+      placeholder?: string
+      multiple?: boolean
+      options?: ReadonlyArray<{
+        value: string
+        label: string
+      }>
+    }
   }
 }
 
 // Routes declare metadata; the document renders it reactively when locale changes.
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
-    titleKey?: 'admin' | 'login' | 'templates' | 'template'
+    titleKey?: 'admin' | 'login' | 'dashboard' | 'templates' | 'template'
   }
 }

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as AdminDashboardRouteImport } from './routes/_admin/dashboard'
 import { Route as AdminTemplatesIndexRouteImport } from './routes/_admin/templates/index'
 import { Route as AdminTemplatesTemplateIdRouteImport } from './routes/_admin/templates/$templateId'
 
@@ -29,6 +30,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminDashboardRoute = AdminDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminTemplatesIndexRoute = AdminTemplatesIndexRouteImport.update({
   id: '/templates/',
   path: '/templates/',
@@ -44,12 +50,14 @@ const AdminTemplatesTemplateIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/dashboard': typeof AdminDashboardRoute
   '/templates/$templateId': typeof AdminTemplatesTemplateIdRoute
   '/templates/': typeof AdminTemplatesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/dashboard': typeof AdminDashboardRoute
   '/templates/$templateId': typeof AdminTemplatesTemplateIdRoute
   '/templates': typeof AdminTemplatesIndexRoute
 }
@@ -58,19 +66,22 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
+  '/_admin/dashboard': typeof AdminDashboardRoute
   '/_admin/templates/$templateId': typeof AdminTemplatesTemplateIdRoute
   '/_admin/templates/': typeof AdminTemplatesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/templates/$templateId' | '/templates/'
+  fullPaths:
+    '/' | '/login' | '/dashboard' | '/templates/$templateId' | '/templates/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/templates/$templateId' | '/templates'
+  to: '/' | '/login' | '/dashboard' | '/templates/$templateId' | '/templates'
   id:
     | '__root__'
     | '/'
     | '/_admin'
     | '/login'
+    | '/_admin/dashboard'
     | '/_admin/templates/$templateId'
     | '/_admin/templates/'
   fileRoutesById: FileRoutesById
@@ -104,6 +115,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_admin/dashboard': {
+      id: '/_admin/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AdminDashboardRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_admin/templates/': {
       id: '/_admin/templates/'
       path: '/templates'
@@ -122,11 +140,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminDashboardRoute: typeof AdminDashboardRoute
   AdminTemplatesTemplateIdRoute: typeof AdminTemplatesTemplateIdRoute
   AdminTemplatesIndexRoute: typeof AdminTemplatesIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminDashboardRoute: AdminDashboardRoute,
   AdminTemplatesTemplateIdRoute: AdminTemplatesTemplateIdRoute,
   AdminTemplatesIndexRoute: AdminTemplatesIndexRoute,
 }

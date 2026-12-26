@@ -263,4 +263,146 @@ describe('DataGrid', () => {
     expect(onRowClick).toHaveBeenCalledOnce()
     expect(onRowClick).toHaveBeenCalledWith(rows[0])
   })
+
+  it('renders optional toolbar and lets the user switch pageSize', async () => {
+    const onPaginationChange = vi.fn<OnChangeFn<PaginationState>>()
+
+    render(
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        totalCount={50}
+        pagination={{ pageIndex: 2, pageSize: 10 }}
+        onPaginationChange={onPaginationChange}
+        pageSizeOptions={[10, 25, 50]}
+        toolbar={<Button type="button">Фильтр</Button>}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Фильтр' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Строк на странице' }))
+    const option25 = await screen.findByRole('option', { name: '25' })
+    fireEvent.pointerDown(option25)
+    fireEvent.click(option25)
+
+    expect(onPaginationChange).toHaveBeenCalledWith({ pageIndex: 0, pageSize: 25 })
+  })
+
+  it('supports client-side search, faceted select filters, sorting, and filter reset', async () => {
+    interface RowItem {
+      id: string
+      name: string
+      status: 'active' | 'draft'
+      count: number
+    }
+
+    const richRows: RowItem[] = [
+      { id: '1', name: 'Gamma', status: 'active', count: 30 },
+      { id: '2', name: 'Alpha', status: 'draft', count: 10 },
+      { id: '3', name: 'Beta', status: 'active', count: 20 },
+    ]
+
+    const richColumns: Array<DataGridColumnDef<RowItem>> = [
+      { accessorKey: 'name', header: 'Название' },
+      {
+        accessorKey: 'status',
+        header: 'Статус',
+        meta: {
+          filter: {
+            type: 'select',
+            options: [
+              { value: 'active', label: 'Активен' },
+              { value: 'draft', label: 'Черновик' },
+            ],
+          },
+        },
+      },
+      { accessorKey: 'count', header: 'Количество' },
+    ]
+
+    render(
+      <DataGrid
+        clientSide
+        columns={richColumns}
+        rows={richRows}
+        enableGlobalFilter
+      />,
+    )
+
+    // Client-side sorting works cleanly
+    fireEvent.click(screen.getByRole('button', { name: 'Название' }))
+    expect(
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.querySelector('td')?.textContent),
+    ).toEqual(['Alpha', 'Beta', 'Gamma'])
+
+    // Global search filters rows
+    const searchInput = screen.getByPlaceholderText('Поиск по таблице...')
+    fireEvent.change(searchInput, { target: { value: 'Beta' } })
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+
+    // Reset all restores full list
+    fireEvent.click(screen.getByRole('button', { name: 'Сбросить все' }))
+    expect(screen.getAllByRole('row')).toHaveLength(4)
+
+    // Faceted select filter pill works
+    fireEvent.click(screen.getAllByRole('button', { name: 'Статус' })[0])
+    fireEvent.click(await screen.findByRole('option', { name: /Черновик/ }))
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+    expect(screen.getByText('Alpha')).toBeTruthy()
+  })
+
+  it('supports row selection with bulk bar, expandable sub-rows, column visibility, and sticky header', () => {
+    const onBulkDelete = vi.fn()
+
+    render(
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        totalCount={rows.length}
+        hidePagination
+        stickyHeader
+        enableRowSelection
+        enableColumnVisibility
+        enableDensityToggle
+        getRowId={(row) => row.id}
+        bulkActions={(selected, clear) => (
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              onBulkDelete(selected.map((item) => item.id))
+              clear()
+            }}
+          >
+            Удалить выбранные
+          </Button>
+        )}
+        renderSubRow={(row) => <div>Детали строки {row.name}</div>}
+      />,
+    )
+
+    // Sticky header sits directly inside the single table-container scroll area
+    const table = screen.getByRole('table')
+    const thead = table.querySelector('thead')
+    expect(thead?.className).toContain('sticky')
+    expect(thead?.className).toContain('top-0')
+
+    // Select a row -> bulk bar appears and runs callback
+    const checkboxes = screen.getAllByRole('checkbox')
+    fireEvent.click(checkboxes[1])
+    expect(screen.getByText('Выбрано: 1')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Удалить выбранные' }))
+    expect(onBulkDelete).toHaveBeenCalledWith(['1'])
+    expect(screen.queryByText('Выбрано: 1')).toBeNull()
+
+    // Expand sub-row
+    const expandButtons = screen.getAllByRole('button', { name: 'Развернуть строку' })
+    fireEvent.click(expandButtons[0])
+    expect(screen.getByText('Детали строки Beta')).toBeTruthy()
+  })
 })

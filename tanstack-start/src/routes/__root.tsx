@@ -1,9 +1,8 @@
 import { HeadContent, Scripts, createRootRouteWithContext, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { IntlayerProvider } from 'react-intlayer'
-import { isAppLocale, persistLocale, type AppLocale } from '@/shared/lib/i18n'
+import { isAppLocale, setRequestLocale, type AppLocale } from '@/shared/lib/i18n'
 import type { QueryClient } from '@tanstack/react-query'
-import { env } from '@/shared/config/env'
 import appCss from '@/app/styles/styles.css?url'
 
 import { NotFound } from '@/widgets/not-found'
@@ -59,15 +58,16 @@ export function RootDocument({ children }: { children: React.ReactNode }) {
     if (!isAppLocale(value)) {
       return
     }
-    persistLocale(value, env.NODE_ENV === 'production' || window.location.protocol === 'https:')
     setLocale(value)
     router.update({ context: { ...router.options.context, locale: value } })
+    void setRequestLocale({ data: value }).catch(() => undefined)
   }
 
   return (
     <html
       lang={locale}
       dir="ltr"
+      suppressHydrationWarning
     >
       <head>
         <HeadContent />

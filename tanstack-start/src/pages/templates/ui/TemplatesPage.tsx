@@ -35,6 +35,9 @@ export function TemplatesPage() {
             isLoading={isLoading}
             isFetching={isFetching}
             enableSorting={false}
+            enableColumnVisibility
+            enableDensityToggle
+            pageSizeOptions={[10, 25, 50]}
             {...grid}
           />
         </CardContent>

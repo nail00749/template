@@ -5,7 +5,7 @@ import { templateMutations } from '@/entities/template'
 import type { BodyUploadTemplateApiV1AdminTemplatesPost } from '@/shared/api/admin'
 import type { DialogProps } from '@/shared/ui/dialog-provider'
 
-import { useAppForm } from '@/shared/ui/form'
+import { Form, useAppForm } from '@/shared/ui/form'
 import { Button } from '@/shared/ui/button'
 import {
   DialogContent,
@@ -16,8 +16,8 @@ import {
 } from '@/shared/ui/dialog'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { isAxiosError } from 'axios'
-import { useState } from 'react'
+import { isAbortError, isApiError } from '@/shared/api/errors'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { useIntlayer } from 'react-intlayer'
@@ -73,6 +73,8 @@ export function UploadTemplateDialog({ onClose }: DialogProps<Record<string, nev
   )
   const queryClient = useQueryClient()
   const [conflictName, setConflictName] = useState<string | null>(null)
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
+  const abortControllerRef = useRef<AbortController | null>(null)
   const defaultValues: UploadTemplateFormValues = {
     name: '',
     file: null,
@@ -91,6 +93,10 @@ export function UploadTemplateDialog({ onClose }: DialogProps<Record<string, nev
     },
   })
 
+  const handleCancelUpload = () => {
+    abortControllerRef.current?.abort()
+  }
+
   const form = useAppForm({
     defaultValues,
     validators: {
@@ -108,12 +114,26 @@ export function UploadTemplateDialog({ onClose }: DialogProps<Record<string, nev
         max_capacity_chars: value.max_capacity_chars ?? 10000,
       }
 
+      const controller = new AbortController()
+      abortControllerRef.current = controller
+      setUploadProgress(0)
+
       try {
-        await mutation.mutateAsync(body)
+        await mutation.mutateAsync({
+          body,
+          signal: controller.signal,
+          onUploadProgress: ({ percent }) => setUploadProgress(percent),
+        })
       } catch (e) {
-        if (isAxiosError(e) && e.response?.status === 409) {
+        if (isAbortError(e)) {
+          return
+        }
+        if (isApiError(e) && e.status === 409) {
           setConflictName(value.name)
         }
+      } finally {
+        abortControllerRef.current = null
+        setUploadProgress(null)
       }
     },
   })
@@ -125,12 +145,9 @@ export function UploadTemplateDialog({ onClose }: DialogProps<Record<string, nev
         <DialogDescription>{content.description}</DialogDescription>
       </DialogHeader>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          form.handleSubmit()
-        }}
-        className="gap-6 flex flex-col"
+      <Form
+        form={form}
+        className="flex flex-col gap-6"
       >
         <form.AppField name="name">
           {(field) => (
@@ -163,6 +180,8 @@ export function UploadTemplateDialog({ onClose }: DialogProps<Record<string, nev
               ]}
               invalidFileMessage={content.pptxExtension.value}
               description={content.fileDescription.value}
+              uploadProgress={uploadProgress}
+              onCancelUpload={handleCancelUpload}
             />
           )}
         </form.AppField>
@@ -176,17 +195,15 @@ export function UploadTemplateDialog({ onClose }: DialogProps<Record<string, nev
           >
             {content.cancel}
           </Button>
-          <form.AppForm>
-            <form.Subscribe selector={(state) => state.values.name}>
-              {(name) => (
-                <form.SubmitButton disabled={conflictName === name}>
-                  {content.upload}
-                </form.SubmitButton>
-              )}
-            </form.Subscribe>
-          </form.AppForm>
+          <form.Subscribe selector={(state) => state.values.name}>
+            {(name) => (
+              <form.SubmitButton disabled={conflictName === name}>
+                {content.upload}
+              </form.SubmitButton>
+            )}
+          </form.Subscribe>
         </DialogFooter>
-      </form>
+      </Form>
     </DialogContent>
   )
 }

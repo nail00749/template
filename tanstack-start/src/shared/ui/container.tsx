@@ -1,7 +1,7 @@
-import * as React from 'react'
+import type * as React from 'react'
 import { cn } from '@/shared/lib/utils'
 
-interface ContainerProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface ContainerProps extends React.ComponentProps<'div'> {
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full'
 }
 
@@ -12,17 +12,13 @@ const maxWidthClasses = {
   xl: 'max-w-xl',
   '2xl': 'max-w-2xl',
   full: 'max-w-full',
-}
+} as const
 
-const Container = React.forwardRef<HTMLDivElement, ContainerProps>(
-  ({ className, maxWidth = '2xl', ...props }, ref) => (
+export function Container({ className, maxWidth = '2xl', ...props }: ContainerProps) {
+  return (
     <div
-      ref={ref}
       className={cn('mx-auto w-full px-4', maxWidthClasses[maxWidth], className)}
       {...props}
     />
-  ),
-)
-Container.displayName = 'Container'
-
-export { Container }
+  )
+}

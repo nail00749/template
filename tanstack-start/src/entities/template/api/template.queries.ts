@@ -1,5 +1,6 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
 import { getAdmin } from '@/shared/api/admin'
+import type { UploadProgressEvent } from '@/shared/api/client'
 import { templateKeys } from './template.keys'
 import type {
   AnnotationUpdateRequest,
@@ -42,8 +43,15 @@ export const templateQueries = {
 export const templateMutations = {
   uploadTemplate: () =>
     mutationOptions({
-      mutationFn: (body: BodyUploadTemplateApiV1AdminTemplatesPost) =>
-        adminApi.uploadTemplateApiV1AdminTemplatesPost(body),
+      mutationFn: ({
+        body,
+        onUploadProgress,
+        signal,
+      }: {
+        body: BodyUploadTemplateApiV1AdminTemplatesPost
+        onUploadProgress?: (progress: UploadProgressEvent) => void
+        signal?: AbortSignal
+      }) => adminApi.uploadTemplateApiV1AdminTemplatesPost(body, { onUploadProgress, signal }),
     }),
 
   updateTemplate: () =>
@@ -92,10 +100,18 @@ export const templateMutations = {
       mutationFn: ({
         templateId,
         body,
+        onUploadProgress,
+        signal,
       }: {
         templateId: string
         body: BodyReuploadTemplatePptxApiV1AdminTemplatesTemplateIdPptxPut
-      }) => adminApi.reuploadTemplatePptxApiV1AdminTemplatesTemplateIdPptxPut(templateId, body),
+        onUploadProgress?: (progress: UploadProgressEvent) => void
+        signal?: AbortSignal
+      }) =>
+        adminApi.reuploadTemplatePptxApiV1AdminTemplatesTemplateIdPptxPut(templateId, body, {
+          onUploadProgress,
+          signal,
+        }),
     }),
 
   writeTemplateAnnotations: (templateId: string) =>

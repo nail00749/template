@@ -80,7 +80,6 @@ export function DatePicker({
               onChange?.(date)
               setOpen(false)
             }}
-            autoFocus
           />
         </PopoverContent>
       </Popover>

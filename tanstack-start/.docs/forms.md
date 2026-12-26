@@ -173,19 +173,23 @@ child sections must not create their own form or duplicate validation.
 
 ## Available Field Components
 
-| Component                | Usage               |
-| ------------------------ | ------------------- |
-| `TextFieldForm`          | Текстовый input     |
-| `NumberFieldForm`        | Число               |
-| `TextAreaForm`           | Многострочный текст |
-| `SelectFieldForm`        | Выпадающий список   |
-| `CheckboxForm`           | Чекбокс             |
-| `DatePickerForm`         | Дата                |
-| `ComboboxFieldForm`      | Combobox с поиском  |
-| `AsyncComboboxFieldForm` | Server-side поиск   |
-| `FileFieldForm`          | Загрузка файла      |
-| `RadioGroupForm`         | Radio-группа        |
-| `FieldArrayForm`         | Повторяемые поля    |
+| Component                | Usage                            |
+| ------------------------ | -------------------------------- |
+| `TextFieldForm`          | Текстовый input                  |
+| `PasswordFieldForm`      | Пароль с переключением видимости |
+| `NumberFieldForm`        | Число                            |
+| `TextAreaForm`           | Многострочный текст              |
+| `SelectFieldForm`        | Выпадающий список                |
+| `CheckboxForm`           | Чекбокс                          |
+| `SwitchForm`             | Переключатель                    |
+| `DatePickerForm`         | Дата                             |
+| `DateRangePickerForm`    | Период дат                       |
+| `ComboboxFieldForm`      | Combobox с поиском               |
+| `AsyncComboboxFieldForm` | Server-side поиск                |
+| `FileFieldForm`          | Загрузка одного файла (dropzone) |
+| `MultiFileFieldForm`     | Загрузка нескольких файлов       |
+| `RadioGroupForm`         | Radio-группа                     |
+| `FieldArrayForm`         | Повторяемые поля                 |
 
 Перед использованием проверь `@/shared/ui/form/index.ts` — список может пополняться.
 

@@ -10,6 +10,10 @@
 - **Bun test** — only the security suites for local forks
   (`scripts/braces-security.test.ts`, `scripts/deepmerge-security.test.ts`),
   excluded from Vitest. See `.docs/dependencies.md`.
+- **Playwright E2E** (`bun run test:e2e`, `playwright.config.ts`) — browser
+  smoke tests in `e2e/` against the running app (`PLAYWRIGHT_BASE_URL` or
+  auto-started dev server). Install browser binaries once via
+  `bunx playwright install chromium`.
 
 Run one file while iterating: `bunx vitest run src/shared/ui/DataGrid.test.tsx`.
 

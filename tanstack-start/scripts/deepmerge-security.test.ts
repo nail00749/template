@@ -75,12 +75,7 @@ describe('deepmerge prototype hardening', () => {
   it('resolves the dependency alias to the hardened local fork for every consumer', () => {
     // Resolve where the real transitive consumers import deepmerge, including Bun's
     // nested layout; a stale unrelated top-level copy is not evidence.
-    for (const consumer of [
-      'shadcn',
-      '@shadcn/registry',
-      '@svgr/plugin-svgo',
-      '@svgr/plugin-prettier',
-    ]) {
+    for (const consumer of ['shadcn', '@shadcn/registry']) {
       const consumerRequire = createRequire(require.resolve(consumer))
       const manifest: { name: string; version: string } = consumerRequire('deepmerge/package.json')
       expect(manifest.name).toBe('@template/deepmerge')

@@ -6,6 +6,7 @@ import { PanelLeftIcon } from 'lucide-react'
 import { useIntlayer } from 'react-intlayer'
 import type { VariantProps } from 'class-variance-authority'
 
+import { setSidebarOpen } from './sidebar-cookie'
 import { useIsMobile } from '@/shared/lib/hooks/use-mobile'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
@@ -15,8 +16,6 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Skeleton } from '@/shared/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
-const SIDEBAR_COOKIE_NAME = 'sidebar_state'
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_WIDTH = '17rem'
 const SIDEBAR_WIDTH_MOBILE = '18rem'
 const SIDEBAR_WIDTH_ICON = '3rem'
@@ -72,8 +71,8 @@ function SidebarProvider({
         _setOpen(openState)
       }
 
-      // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+      // Persist sidebar state through TanStack Start's server cookie helper.
+      void setSidebarOpen({ data: openState }).catch(() => undefined)
     },
     [setOpenProp, open],
   )

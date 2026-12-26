@@ -28,7 +28,7 @@ Task skills live in `.agents/skills/` (`.claude/skills` is a symlink to it).
 Each skill gives the steps and a checklist and links the `.docs/*` contracts;
 it never replaces them. Claude Code reads this file through `CLAUDE.md` and runs
 the hooks in `.claude/settings.json`: hand edits of generated files are blocked
-and edited files are formatted with oxfmt. The same file allows the read-only
+and edited files are formatted with Bun 1.5's `bun fmt`. The same file allows the read-only
 check commands without a prompt. `bun run check` includes `check:skills`, which
 validates skill frontmatter and every local link in project skills.
 

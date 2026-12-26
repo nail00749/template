@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { useIntlayer } from 'react-intlayer'
 import { templateKeys } from '@/entities/template'
 import { templateMutations } from '@/entities/template'
 import type { BodyReuploadTemplatePptxApiV1AdminTemplatesTemplateIdPptxPut } from '@/shared/api/admin'
+import { isAbortError } from '@/shared/api/errors'
 import { useAppForm } from '@/shared/ui/form'
 import { getMessageFromError } from '@/shared/lib/utils'
 import { useAppLocale } from '@/shared/lib/i18n'
@@ -35,6 +37,8 @@ export function useReuploadPptxForm({ templateId, onClose }: UseReuploadPptxForm
     content.pptxExtension.value,
   )
   const queryClient = useQueryClient()
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
+  const abortControllerRef = useRef<AbortController | null>(null)
   const defaultValues: ReuploadPptxFormValues = {
     file: null,
   }
@@ -47,9 +51,16 @@ export function useReuploadPptxForm({ templateId, onClose }: UseReuploadPptxForm
       onClose()
     },
     onError: (e) => {
+      if (isAbortError(e)) {
+        return
+      }
       toast.error(getMessageFromError(e, undefined, locale))
     },
   })
+
+  const cancelUpload = () => {
+    abortControllerRef.current?.abort()
+  }
 
   const form = useAppForm({
     defaultValues,
@@ -64,9 +75,27 @@ export function useReuploadPptxForm({ templateId, onClose }: UseReuploadPptxForm
       const body: BodyReuploadTemplatePptxApiV1AdminTemplatesTemplateIdPptxPut = {
         file: value.file,
       }
-      await mutation.mutateAsync({ templateId, body })
+      const controller = new AbortController()
+      abortControllerRef.current = controller
+      setUploadProgress(0)
+
+      try {
+        await mutation.mutateAsync({
+          templateId,
+          body,
+          signal: controller.signal,
+          onUploadProgress: ({ percent }) => setUploadProgress(percent),
+        })
+      } catch (e) {
+        if (!isAbortError(e)) {
+          throw e
+        }
+      } finally {
+        abortControllerRef.current = null
+        setUploadProgress(null)
+      }
     },
   })
 
-  return { form, isPending: mutation.isPending }
+  return { form, isPending: mutation.isPending, uploadProgress, cancelUpload }
 }

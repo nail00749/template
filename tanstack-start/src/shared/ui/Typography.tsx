@@ -1,6 +1,7 @@
 import { cva } from 'class-variance-authority'
 import type { VariantProps } from 'class-variance-authority'
 import type { ElementType, FC, PropsWithChildren } from 'react'
+import { cn } from '@/shared/lib/utils'
 
 type TypographyVariant =
   | 'text-xxs'
@@ -60,7 +61,7 @@ export const Typography: FC<PropsWithChildren<Props>> = ({
   children,
 }) => {
   const Component = as || variantToElement[variant ?? 'body']
-  const classNames = typographyVariants({ variant })
-
-  return <Component className={`${classNames} ${className || ''}`}>{children}</Component>
+  return (
+    <Component className={cn(typographyVariants({ variant }), className)}>{children}</Component>
+  )
 }

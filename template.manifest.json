@@ -22,7 +22,8 @@
         ".oxlintrc.json",
         ".oxfmtrc.json",
         ".oxfmtignore",
-        "scripts/check-architecture.ts"
+        "scripts/check-architecture.ts",
+        "vitest.setup.ts"
       ],
       "update": "merge"
     }

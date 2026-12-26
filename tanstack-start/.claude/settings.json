@@ -10,7 +10,8 @@
       "Bash(bun run test)",
       "Bash(bun run build)",
       "Bash(bunx vitest run:*)",
-      "Bash(bunx oxfmt --check:*)"
+      "Bash(bun fmt --no-script --check:*)",
+      "Bash(bun lint --no-script:*)"
     ]
   },
   "hooks": {

@@ -9,10 +9,12 @@ export default defineConfig({
   test: {
     exclude: [
       ...configDefaults.exclude,
+      'e2e/**',
       'scripts/braces-security.test.ts',
       'scripts/deepmerge-security.test.ts',
     ],
     environment: 'jsdom',
+    setupFiles: ['./vitest.setup.ts'],
     server: { deps: { inline: [/intlayer/] } },
   },
 })
