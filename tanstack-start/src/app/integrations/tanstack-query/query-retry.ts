@@ -1,4 +1,4 @@
-import { isAxiosError } from 'axios'
+import { isApiError } from '@/shared/api/errors'
 
 const MAX_RETRY_COUNT = 2
 const MAX_RETRY_DELAY_MS = 30_000
@@ -9,16 +9,15 @@ export function shouldRetryQuery(failureCount: number, error: unknown): boolean 
     return false
   }
 
-  if (!isAxiosError(error)) {
+  if (!isApiError(error)) {
     return false
   }
 
-  const status = error.response?.status
-  if (status === undefined) {
+  if (error.isNetworkError || error.status === undefined) {
     return true
   }
 
-  return status >= 500 || status === 408 || status === 425 || status === 429
+  return error.status >= 500 || error.status === 408 || error.status === 425 || error.status === 429
 }
 
 /** Parse Retry-After seconds or an HTTP date into milliseconds. */
@@ -42,10 +41,10 @@ export function parseRetryAfter(value: string, now = Date.now()): number | null 
 
 /** Respect Retry-After, otherwise use capped exponential backoff. */
 export function getRetryDelay(failureCount: number, error: unknown): number {
-  if (isAxiosError(error)) {
-    const retryAfter = error.response?.headers?.['retry-after']
-    if (typeof retryAfter === 'string' || typeof retryAfter === 'number') {
-      const retryAfterMs = parseRetryAfter(String(retryAfter))
+  if (isApiError(error)) {
+    const retryAfter = error.headers?.get('retry-after')
+    if (retryAfter) {
+      const retryAfterMs = parseRetryAfter(retryAfter)
       if (retryAfterMs !== null) {
         return Math.min(retryAfterMs, MAX_RETRY_DELAY_MS)
       }

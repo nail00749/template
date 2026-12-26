@@ -4,12 +4,15 @@ import { getRequestLocale, resolveLocale, type AppLocale } from '@/shared/lib/i1
 import { routeTree } from './routeTree.gen'
 import * as TanstackQuery from '@/app/integrations/tanstack-query/root-provider'
 
-// Import the generated route tree
-
-// Create a new router instance
 export const getRouter = async () => {
   const locale = await getRequestLocale()
-  const rqContext = TanstackQuery.getContext(locale)
+  let navigateToLogin: (() => void) | undefined
+
+  const rqContext = TanstackQuery.getContext(locale, {
+    onUnauthorized: () => {
+      navigateToLogin?.()
+    },
+  })
 
   const router = createRouter({
     routeTree,
@@ -19,11 +22,32 @@ export const getRouter = async () => {
     },
 
     defaultPreload: 'intent',
+    defaultViewTransition: {
+      types: ({ fromLocation, toLocation, pathChanged }) => {
+        if (!pathChanged || !fromLocation) {
+          return false
+        }
+        if (
+          typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          return false
+        }
+        const fromIndex = fromLocation.state.__TSR_index ?? 0
+        const toIndex = toLocation.state.__TSR_index ?? 0
+        return toIndex < fromIndex ? ['page-back'] : ['page-forward']
+      },
+    },
     dehydrate: (): { locale: AppLocale } => ({ locale: router.options.context.locale }),
     hydrate: (data) => {
       router.update({ context: { ...router.options.context, locale: resolveLocale(data.locale) } })
     },
   })
+
+  navigateToLogin = () => {
+    void router.navigate({ to: '/login', replace: true })
+  }
 
   setupRouterSsrQueryIntegration({ router, queryClient: rqContext.queryClient })
 

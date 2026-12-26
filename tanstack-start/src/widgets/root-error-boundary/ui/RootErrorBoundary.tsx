@@ -1,8 +1,8 @@
 import { AlertCircleIcon } from 'lucide-react'
-import { isAxiosError } from 'axios'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { useIntlayer } from 'react-intlayer'
 import { AuthUnavailableError } from '@/entities/session'
+import { isApiError } from '@/shared/api/errors'
 import { Button } from '@/shared/ui/button'
 import { PageState } from '@/shared/ui/page-state'
 import { getMessageFromError } from '@/shared/lib/utils'
@@ -14,7 +14,7 @@ function isAuthError(error: unknown): boolean {
     return true
   }
 
-  return isAxiosError(error) && error.response?.status === 401
+  return isApiError(error) && error.status === 401
 }
 
 interface UnknownErrorFallbackProps {

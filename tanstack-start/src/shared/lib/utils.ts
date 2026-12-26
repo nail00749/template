@@ -2,22 +2,35 @@ import { getIntlayer } from 'intlayer'
 import { getBrowserLocale, type AppLocale } from './i18n/locale'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { isAxiosError } from 'axios'
 import type { ClassValue } from 'clsx'
+import { isApiError } from '@/shared/api/errors'
 import { getFileValidationErrorMessage } from '@/shared/lib/fileValidationErrorMessages'
 
 export function cn(...inputs: Array<ClassValue>) {
   return twMerge(clsx(inputs))
 }
 
-export function formatFileSize(sizeInBytes: number): string {
-  if (sizeInBytes === 0) {
-    return '0 Bytes'
+const FILE_SIZE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const
+
+export function formatFileSize(
+  sizeInBytes: number,
+  locale: AppLocale = getBrowserLocale(),
+): string {
+  const safeBytes = Number.isFinite(sizeInBytes) && sizeInBytes > 0 ? sizeInBytes : 0
+  let unitIndex = 0
+  let value = safeBytes
+
+  while (value >= 1024 && unitIndex < FILE_SIZE_UNITS.length - 1) {
+    value /= 1024
+    unitIndex += 1
   }
-  const k = 1024
-  const sizes = ['Bytes', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(sizeInBytes) / Math.log(k))
-  return `${parseFloat((sizeInBytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`
+
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: FILE_SIZE_UNITS[unitIndex],
+    unitDisplay: 'short',
+    maximumFractionDigits: unitIndex === 0 ? 0 : value < 10 ? 1 : 0,
+  }).format(value)
 }
 
 export function getMessageFromError(
@@ -25,8 +38,8 @@ export function getMessageFromError(
   defaultMessage?: string,
   locale: AppLocale = getBrowserLocale(),
 ): string {
-  if (isAxiosError(error)) {
-    const data = error.response?.data
+  if (isApiError(error)) {
+    const data = error.data
 
     if (typeof data === 'object' && data !== null) {
       if ('detail' in data) {
@@ -112,8 +125,4 @@ export function downloadFile(blob: Blob, filename = 'file'): void {
   link.click()
   document.body.removeChild(link)
   setTimeout(() => URL.revokeObjectURL(url), 0)
-}
-
-export function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }

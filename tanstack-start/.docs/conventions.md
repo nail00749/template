@@ -64,7 +64,7 @@ await mutation.mutateAsync(payload)
 toast.success('Сохранено')
 ```
 
-- Never use `e.message` directly — it won't handle Axios/API error shapes.
+- Never use `e.message` directly — it won't handle `ApiError` / backend error shapes.
 - Mutation errors use the global toast by default. A local error toast is
   allowed only after `meta: { disableToast: true }`; see
   `.docs/error-handling.md`.
@@ -126,7 +126,7 @@ utility has its own responsibility.
 | Utility                 | Import                    | Use for                         |
 | ----------------------- | ------------------------- | ------------------------------- |
 | `cn()`                  | `@/shared/lib/utils`      | Conditional Tailwind classes    |
-| `getMessageFromError()` | `@/shared/lib/utils`      | API/Axios error → string        |
+| `getMessageFromError()` | `@/shared/lib/utils`      | `ApiError` / error → string     |
 | `downloadFile()`        | `@/shared/lib/utils`      | Trigger file download from Blob |
 | `formatFileSize()`      | `@/shared/lib/utils`      | Bytes → human-readable string   |
 | `formatDate()`          | `@/shared/lib/formatDate` | Date → localised string         |

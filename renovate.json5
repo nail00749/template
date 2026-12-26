@@ -21,8 +21,6 @@
         "vitest",
         "typescript",
         "orval",
-        "oxfmt",
-        "oxlint",
         "jsdom",
         "/^@vitejs\\//",
         "/^@testing-library\\//",

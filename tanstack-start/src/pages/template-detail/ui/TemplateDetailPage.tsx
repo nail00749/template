@@ -28,15 +28,15 @@ export function TemplateDetailPage({ templateId }: TemplateDetailPageProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Link to="/templates">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={content.back.value}
-          >
-            <ArrowLeftIcon className="size-4" />
-          </Button>
-        </Link>
+        <Button
+          variant="ghost"
+          size="icon"
+          nativeButton={false}
+          render={<Link to="/templates" />}
+          aria-label={content.back.value}
+        >
+          <ArrowLeftIcon className="size-4" />
+        </Button>
         <div className="flex-1">
           <h2 className="text-2xl font-bold">{template?.name ?? content.template.value}</h2>
           <div className="flex items-center gap-4">
@@ -70,12 +70,20 @@ export function TemplateDetailPage({ templateId }: TemplateDetailPageProps) {
         {slides.map((slide) => (
           <Card
             key={slide.slide_number}
-            className="overflow-hidden"
+            className="overflow-hidden py-0"
           >
             <CardContent className="p-0">
               <div
-                className="group relative cursor-pointer"
+                role="button"
+                tabIndex={0}
+                className="group relative cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => handleOpenZones(slide)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    handleOpenZones(slide)
+                  }
+                }}
               >
                 <SlidePreview
                   imageUrl={slide.preview_url}

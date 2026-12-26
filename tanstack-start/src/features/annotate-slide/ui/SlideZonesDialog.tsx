@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { SlidePreview } from '@/entities/template'
@@ -81,20 +81,17 @@ export function SlideZonesDialog({
     [zonesPayload, slide.slide_number],
   )
 
-  const [baseline, setBaseline] = useState<Record<string, FieldType>>({})
-
-  const [overrides, setOverrides] = useState<Record<string, FieldType>>({})
-
-  useEffect(() => {
+  const baseline = useMemo(() => {
     const next: Record<string, FieldType> = {}
     for (const zone of slideZones) {
       if (zone.field_id) {
         next[zone.field_id] = zone.field_type
       }
     }
-    setBaseline(next)
-    setOverrides({})
+    return next
   }, [slideZones])
+
+  const [overrides, setOverrides] = useState<Record<string, FieldType>>({})
 
   const mutation = useMutation({
     ...templateMutations.writeTemplateAnnotations(templateId),

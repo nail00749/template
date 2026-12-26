@@ -19,15 +19,16 @@ vi.mock('@/shared/config/env', () => ({
 
 afterEach(cleanup)
 
-function setup(templateId?: string, name = 'Договор') {
+function setup(templateId?: string, name = 'Договор', initialPath?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const root = createRootRoute()
+  const dashboard = createRoute({ getParentRoute: () => root, path: '/dashboard' })
   const list = createRoute({ getParentRoute: () => root, path: '/templates' })
   const detail = createRoute({ getParentRoute: () => root, path: '/templates/$templateId' })
   const router = createRouter({
-    routeTree: root.addChildren([list, detail]),
+    routeTree: root.addChildren([dashboard, list, detail]),
     history: createMemoryHistory({
-      initialEntries: [templateId ? `/templates/${templateId}` : '/templates'],
+      initialEntries: [initialPath ?? (templateId ? `/templates/${templateId}` : '/templates')],
     }),
   })
   if (templateId) {
@@ -46,6 +47,15 @@ function setup(templateId?: string, name = 'Договор') {
 }
 
 describe('Admin breadcrumbs', () => {
+  it('marks the dashboard as the current page on /dashboard', () => {
+    const { tree } = setup(undefined, 'Договор', '/dashboard')
+    const { container } = render(tree())
+    expect(screen.getByRole('link', { name: 'Аналитика' }).getAttribute('aria-current')).toBe(
+      'page',
+    )
+    expect(container.querySelectorAll('a')).toHaveLength(0)
+  })
+
   it('marks the templates list as the current page without a self link or a detail query', () => {
     const { client, tree } = setup()
     const { container } = render(tree())

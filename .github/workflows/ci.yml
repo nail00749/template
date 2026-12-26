@@ -77,7 +77,44 @@ jobs:
       - name: Test
         run: bun run test
 
-      - name: Build
+      - name: Build (Bun preset)
         env:
           NODE_ENV: production
         run: bun run build
+
+      - name: Build (Node preset)
+        env:
+          NODE_ENV: production
+          NITRO_PRESET: node-server
+        run: bun run build
+
+  verify-node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tanstack-start
+    env:
+      SERVER_URL: http://localhost:3000
+      VITE_API_BASE_URL: http://localhost:8002
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies (npm ci)
+        run: npm ci --ignore-scripts
+
+      - name: Audit dependencies (npm)
+        run: npm audit --omit=optional
+
+      - name: Build (Node server)
+        env:
+          NODE_ENV: production
+          NITRO_PRESET: node-server
+        run: npm run build

@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
-import { isAxiosError } from 'axios'
 import { ShieldXIcon, TriangleAlertIcon } from 'lucide-react'
 import { useIntlayer } from 'react-intlayer'
 import { AuthUnavailableError, authKeys } from '@/entities/session'
+import { isApiError } from '@/shared/api/errors'
 import { useAppLocale, type AppLocale } from '@/shared/lib/i18n'
 import { getMessageFromError } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
@@ -15,7 +15,7 @@ function isAuthUnavailable(error: unknown): boolean {
 }
 
 function isConfirmedUnauthorized(error: unknown): boolean {
-  return isAxiosError(error) && error.response?.status === 401
+  return isApiError(error) && error.status === 401
 }
 
 interface ErrorPresentation {

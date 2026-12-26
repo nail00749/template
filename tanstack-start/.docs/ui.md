@@ -10,17 +10,20 @@ Use components from `@/shared/ui`.
 
 Часто используемые:
 
-- **Buttons & inputs**: `button`, `input`, `input-group`, `textarea`, `checkbox`,
-  `radio-group`, `switch`, `slider`, `native-select`
-- **Pickers**: `select`, `combobox`, `date-picker`, `calendar`
-- **Overlays**: `dialog`, `alert-dialog`, `drawer`, `sheet`, `popover`,
-  `dropdown-menu`, `tooltip`
-- **Layout**: `card`, `tabs`, `separator`, `scroller`, `scroll-area`,
-  `container`, `sidebar`
-- **Feedback**: `badge`, `spinner`, `skeleton`, `progress`, `sonner` (Toaster)
-- **Data**: `DataGrid`, `table`, `pagination`, `cells/TruncatedCell`
+- **Buttons & inputs**: `button`, `copy-button`, `toggle`, `toggle-group`,
+  `input`, `password-input`, `input-group`, `textarea`, `checkbox`,
+  `radio-group`, `switch`, `slider`, `file-dropzone`
+- **Pickers**: `select`, `combobox`, `date-picker`, `date-range-picker`,
+  `calendar`
+- **Overlays**: `dialog`, `alert-dialog`, `drawer` (Base UI), `sheet`,
+  `command-palette`, `popover`, `dropdown-menu`, `tooltip`
+- **Layout**: `card`, `tabs`, `accordion`, `collapsible`, `separator`,
+  `scroll-area`, `container`, `sidebar`
+- **Feedback**: `badge`, `spinner`, `skeleton`, `progress`, `empty-state`,
+  `page-state`, `sonner` (Toaster)
+- **Data**: `DataGrid`, `chart` (`@tanstack/charts` + shadcn `ChartContainer` / `ChartLegend` / `ChartTooltipContent` / `TanStackChart`), `table`, `pagination`, `cells/TruncatedCell`
 - **Navigation**: `breadcrumb` (shadcn Base UI, composed with TanStack Router links)
-- **Branding**: `Logo`, `LogoMts`, `Picture`, `Typography`, `avatar`
+- **Branding**: `Logo`, `Picture`, `Typography`, `avatar`
 
 Static brand assets live in `public/`: `logo.svg`, `favicon.svg`, and the
 multi-size `favicon.ico` fallback. Reference them with root-relative URLs so
@@ -38,10 +41,27 @@ the root route registers the favicons for every page. Keep these marks in sync.
 
 The app uses neutral graphite/zinc tokens in `app/styles/styles.css`: pale gray
 canvas, white surfaces, graphite primary actions, and a light primary action in
-`.dark`. Accent/hover, sidebar, focus, and chart tokens share the neutral palette.
+`.dark`. Accent/hover, sidebar, and focus tokens share the neutral palette,
+while `--chart-1`..`--chart-5` define light/dark calibrated data-visualization
+hues bridged to TanStack Charts (`--ts-chart-*`, `--ts-chart-tooltip-*`).
 Keep red for destructive/error states and green for success. Use semantic tokens
-in components instead of hardcoded brand colors. Both themes set `color-scheme`
-so native browser controls follow the active theme.
+in components instead of hardcoded brand colors. Both themes set `color-scheme` so native browser controls follow the active
+theme. Theme switching is handled by `ThemeProvider` (`next-themes`) and
+`ThemeSwitcher` (`@/features/change-theme`) with View Transitions circular reveal
+(respecting `prefers-reduced-motion`).
+
+## Motion & transitions
+
+- Overlays (`Dialog`, `AlertDialog`, `Drawer`, `Sheet`, `Select`, `Combobox`,
+  `Popover`, `DropdownMenu`, `Tooltip`) use Base UI's `data-starting-style` and
+  `data-ending-style` CSS transitions so animations are interruptible and play
+  both on enter and exit (including dialogs managed by `useDialog`).
+- `Tabs` includes an animated `TabsPrimitive.Indicator` and subtle panel enter
+  transition.
+- Route changes use TanStack Router `defaultViewTransition` (`page-forward` /
+  `page-back`) scoped to `.page-transition-main` inside `AdminLayout`.
+- Respect `prefers-reduced-motion: reduce` for all custom animations and View
+  Transitions.
 
 ## Base UI — render prop instead of asChild
 
@@ -207,7 +227,7 @@ const link = linkOptions({
 
 - **Never create custom Button, Select, Input, Dialog, Badge, Card, Tabs, DropdownMenu** — they already exist in `@/shared/ui`. Using native HTML or rolling your own is a bug.
 - Use shared/shadcn components instead of raw native controls in pages and
-  features: use `Select`/`NativeSelect` instead of `<select>`, `DatePicker` (or
+  features: use `Select` instead of `<select>`, `DatePicker` (or
   `DatePickerForm`) instead of `<input type="date">`, and the existing shared
   time field component instead of `<input type="time">` when one exists. If an
   equivalent does not exist, compose it from shared primitives locally first;

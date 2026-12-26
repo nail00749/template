@@ -20,6 +20,7 @@ export function DialogProvider({ children }: DialogProviderProps) {
       <DialogRenderer
         dialogs={dialogManager.dialogs}
         onClose={dialogManager.close}
+        onRemove={dialogManager.remove}
       />
     </DialogContext.Provider>
   )

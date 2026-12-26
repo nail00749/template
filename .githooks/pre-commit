@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+set -eu
+
+if ! command -v bun >/dev/null 2>&1; then
+  echo "bun is required for pre-commit checks" >&2
+  exit 1
+fi
+
+if git diff --cached --name-only | grep -q '^tanstack-start/'; then
+  (
+    cd tanstack-start
+    bun fmt --no-script --check --staged
+    bun lint --no-script --staged
+  )
+fi

@@ -6,14 +6,16 @@ import { Dialog } from '@/shared/ui/dialog'
 interface DialogRendererProps {
   dialogs: Array<DialogConfig>
   onClose: (id: string, reason?: DialogCloseReason) => void
+  onRemove: (id: string) => void
 }
 
 interface DialogItemProps {
   config: DialogConfig
   onClose: (id: string, reason?: DialogCloseReason) => void
+  onRemove: (id: string) => void
 }
 
-function DialogItem({ config, onClose }: DialogItemProps) {
+function DialogItem({ config, onClose, onRemove }: DialogItemProps) {
   const isLoadingRef = useRef(false)
 
   const setLoading = useCallback((loading: boolean) => {
@@ -32,10 +34,15 @@ function DialogItem({ config, onClose }: DialogItemProps) {
   return (
     <DialogLoadingContext.Provider value={loadingContext}>
       <Dialog
-        open
+        open={config.open}
         onOpenChange={(isOpen) => {
           if (!isOpen && !isLoadingRef.current) {
             onClose(config.id, 'dismissed')
+          }
+        }}
+        onOpenChangeComplete={(isOpen) => {
+          if (!isOpen) {
+            onRemove(config.id)
           }
         }}
       >
@@ -45,7 +52,7 @@ function DialogItem({ config, onClose }: DialogItemProps) {
   )
 }
 
-export function DialogRenderer({ dialogs, onClose }: DialogRendererProps) {
+export function DialogRenderer({ dialogs, onClose, onRemove }: DialogRendererProps) {
   return (
     <>
       {dialogs.map((config) => (
@@ -53,6 +60,7 @@ export function DialogRenderer({ dialogs, onClose }: DialogRendererProps) {
           key={config.id}
           config={config}
           onClose={onClose}
+          onRemove={onRemove}
         />
       ))}
     </>

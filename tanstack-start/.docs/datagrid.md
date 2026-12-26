@@ -178,14 +178,36 @@ function ItemsPage({ search }: ItemsPageProps) {
 }
 ```
 
-## Selection
+## Sticky Header, Pinning, Filtering, Visibility, Density, Selection & Expand
 
-Для массовых операций используй row selection. Состояние — локальное
-(в `use<Feature>` хуке или компоненте страницы), не в URL — selection
-эфемерен и не должен переживать перезагрузку.
+`DataGrid` is built on TanStack Table v9 features inside a single scroll
+container (`maxHeight` default `600px`, `'none'` to disable):
 
-Подробности API — в исходниках `@/shared/ui/DataGrid` (selection column
-добавляется автоматически при передаче соответствующих props).
+- **Floating sticky header**: enabled by default (`stickyHeader={true}`) with
+  backdrop blur and automatic scroll shadow (`data-scrolled-y`).
+- **Sorting**: 1-click header sorting with `aria-sort` and optional
+  `enableMultiSort` (priority badges `1`, `2`). Server-side by default; pass
+  `clientSide` for local tables (enables sorted/filtered/paginated/faceted row
+  models).
+- **Search & Column Filters**: pass `enableGlobalFilter` for the search bar;
+  declare `meta.filter` on columns (`type: 'text' | 'select' | 'date-range'`)
+  for inline header popovers, faceted toolbar pills with counts, and removable
+  active filter chips + reset-all action.
+- **Column Pinning**: `enableColumnPinning` + `initialColumnPinning` /
+  `columnPinning` / `onColumnPinningChange` (sticky left/right cells with edge
+  shadows and header menu actions).
+- **Column Visibility & Density**: `enableColumnVisibility` (`Колонки` checkbox
+  dropdown) and `enableDensityToggle` (`compact` / `default` / `comfortable`).
+- **Row Selection & Bulk Bar**: `enableRowSelection`, `getRowId`, and
+  `bulkActions={(selectedRows, clear) => ...}` — prepends a checkbox column
+  with indeterminate header state and renders a bulk actions bar when rows are
+  selected. Keep selection state local, not in URL.
+- **Expandable Rows**: pass `renderSubRow={(row) => ...}` to prepend an expand
+  chevron column and render full-width detail panels.
+- **Toolbar & Pagination**: optional `toolbar` slot, `pageSizeOptions` (e.g.
+  `[10, 25, 50]`), first/last page buttons when `pageCount > 2`, and a subtle
+  top progress bar during background `isFetching` refetches. Column headers
+  support drag resizing and double-click size reset out of the box.
 
 ## Rules
 

@@ -12,6 +12,8 @@ export function getLocalizedRouteTitle(
       return content.admin
     case 'login':
       return content.login
+    case 'dashboard':
+      return content.dashboard
     case 'templates':
       return content.templates
     case 'template': {

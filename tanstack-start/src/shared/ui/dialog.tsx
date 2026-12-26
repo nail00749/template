@@ -1,13 +1,12 @@
 import * as React from 'react'
 import { useEffect, useLayoutEffect } from 'react'
 import { useIntlayer } from 'react-intlayer'
-import { useDialogLoadingContext } from './dialog-provider/DialogLoadingContext'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
-
 import { XIcon } from 'lucide-react'
+import { useDialogLoadingContext } from './dialog-provider/DialogLoadingContext'
+
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
-import { Spinner } from '@/shared/ui/spinner'
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return (
@@ -50,7 +49,7 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        'data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs fixed inset-0 isolate z-50',
+        'fixed inset-0 isolate z-50 bg-black/40 transition-opacity duration-200 ease-out supports-backdrop-filter:backdrop-blur-[2px] data-starting-style:opacity-0 data-ending-style:opacity-0',
         className,
       )}
       {...props}
@@ -83,14 +82,14 @@ function DialogContent({
 
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        aria-busy={loading || undefined}
         className={cn(
-          'max-w-[95vw] w-full min-w-0 [&>*]:min-w-0 bg-background data-open:animate-in data-closed:animate-out' +
-            ' data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 ring-foreground/10 grid gap-6 rounded-xl p-6 text-sm ring-1 duration-100 fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 outline-none',
+          'fixed top-1/2 left-1/2 z-50 grid w-full max-w-[95vw] min-w-0 -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-background p-6 text-sm shadow-lg ring-1 ring-foreground/10 outline-none [&>*]:min-w-0',
+          'transition-[opacity,scale,translate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:translate-y-[calc(-50%+8px)] data-starting-style:scale-[0.96] data-starting-style:opacity-0 data-ending-style:translate-y-[calc(-50%+4px)] data-ending-style:scale-[0.96] data-ending-style:opacity-0',
           className,
         )}
         {...props}
       >
-        {loading && <Spinner />}
         {children}
 
         {showCloseButton && !loading && (
@@ -118,7 +117,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn('gap-2 flex flex-col', className)}
+      className={cn('flex flex-col gap-2', className)}
       {...props}
     />
   )
@@ -136,7 +135,7 @@ function DialogFooter({
   return (
     <div
       data-slot="dialog-footer"
-      className={cn('gap-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
+      className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
       {...props}
     >
       {children}
@@ -165,7 +164,7 @@ function DialogDescription({ className, ...props }: DialogPrimitive.Description.
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        'text-muted-foreground *:[a]:hover:text-foreground text-sm *:[a]:underline *:[a]:underline-offset-3',
+        'text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground',
         className,
       )}
       {...props}

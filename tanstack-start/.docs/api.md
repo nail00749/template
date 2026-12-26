@@ -1,6 +1,10 @@
 # API
 
-Use Orval-generated endpoints only. Never write manual axios/fetch clients.
+Use Orval-generated endpoints only. Never write manual ky/fetch/XHR clients.
+All generated endpoints route through `customInstance` in `@/shared/api/client`
+(`ky` for standard requests, `XMLHttpRequest` automatically when
+`onUploadProgress` is provided, and unified `ApiError` from
+`@/shared/api/errors`).
 Generated endpoint and model files live in `@/shared/api/admin/{endpoints,model}`
 and `@/shared/api/auth/{endpoints,model}`. The handwritten
 `@/shared/api/admin` and `@/shared/api/auth` modules are focused facades for

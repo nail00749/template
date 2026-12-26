@@ -1,0 +1,50 @@
+FROM oven/bun:1.5.0 AS deps
+WORKDIR /app
+COPY package.json bun.lock ./
+COPY vendor ./vendor
+RUN bun ci --ignore-scripts
+
+FROM oven/bun:1.5.0 AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+ARG VITE_API_BASE_URL=http://localhost:8002
+ARG VITE_AUTH_HEADER=session
+ARG VITE_APP_TITLE
+ARG SERVER_URL=http://localhost:3000
+ARG SERVER_API_BASE_URL
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+ENV VITE_AUTH_HEADER=${VITE_AUTH_HEADER}
+ENV VITE_APP_TITLE=${VITE_APP_TITLE}
+ENV SERVER_URL=${SERVER_URL}
+ENV SERVER_API_BASE_URL=${SERVER_API_BASE_URL}
+ENV NODE_ENV=production
+ENV NITRO_PRESET=bun
+
+RUN bun run build
+
+FROM oven/bun:1.5.0-slim AS runner
+WORKDIR /app
+
+ARG VITE_API_BASE_URL=http://localhost:8002
+ARG VITE_AUTH_HEADER=session
+ARG VITE_APP_TITLE
+ARG SERVER_URL=http://localhost:3000
+ARG SERVER_API_BASE_URL
+
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+ENV VITE_AUTH_HEADER=${VITE_AUTH_HEADER}
+ENV VITE_APP_TITLE=${VITE_APP_TITLE}
+ENV SERVER_URL=${SERVER_URL}
+ENV SERVER_API_BASE_URL=${SERVER_API_BASE_URL}
+
+COPY --from=builder /app/.output ./.output
+
+USER bun
+EXPOSE 3000
+
+CMD ["bun", ".output/server/index.mjs"]

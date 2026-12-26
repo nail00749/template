@@ -32,14 +32,15 @@ export function TemplateRowActions({ template, onEdit, onDelete }: TemplateRowAc
         }
       />
       <DropdownMenuContent align="end">
-        <DropdownMenuItem>
-          <Link
-            to="/templates/$templateId"
-            params={{ templateId: template.id }}
-            className={'w-full'}
-          >
-            {content.open}
-          </Link>
+        <DropdownMenuItem
+          render={
+            <Link
+              to="/templates/$templateId"
+              params={{ templateId: template.id }}
+            />
+          }
+        >
+          {content.open}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onEdit(template)}>{content.edit}</DropdownMenuItem>
         <DropdownMenuItem

@@ -21,8 +21,10 @@ describe('Orval formatting', () => {
       writeFileSync(join(directory, target), source)
       const run = (config: string) =>
         spawnSync(
-          join(project, 'node_modules/.bin/oxfmt'),
+          'bun',
           [
+            'fmt',
+            '--no-script',
             '--write',
             `--config=${config}`,
             '--ignore-path=.oxfmt-orval-ignore',
@@ -31,7 +33,7 @@ describe('Orval formatting', () => {
           { cwd: directory, encoding: 'utf8' },
         )
       const normal = run('.oxfmtrc.json')
-      expect(normal.status).toBe(2)
+      expect(normal.status).not.toBe(0)
       expect(readFileSync(join(directory, target), 'utf8')).toBe(source)
 
       const generated = run('.oxfmtrc.orval.json')

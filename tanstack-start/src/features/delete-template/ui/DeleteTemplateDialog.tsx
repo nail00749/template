@@ -51,7 +51,7 @@ export function DeleteTemplateDialog({
   })
 
   const handleConfirm = () => {
-    void mutation.mutate({
+    mutation.mutate({
       templateId,
       params: hardDelete ? { hard: true } : undefined,
     })

@@ -7,8 +7,14 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
-    exclude: [...configDefaults.exclude, 'scripts/braces-security.test.ts'],
+    exclude: [
+      ...configDefaults.exclude,
+      'e2e/**',
+      'scripts/braces-security.test.ts',
+      'scripts/deepmerge-security.test.ts',
+    ],
     environment: 'jsdom',
+    setupFiles: ['./vitest.setup.ts'],
     server: { deps: { inline: [/intlayer/] } },
   },
 })

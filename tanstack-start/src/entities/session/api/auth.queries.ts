@@ -1,8 +1,8 @@
-import { AuthMeResponse } from '@/shared/api/auth'
-import { mutationOptions, queryOptions } from '@tanstack/react-query'
-import { isAxiosError } from 'axios'
-import { authKeys } from './auth.keys'
+import type { AuthMeResponse } from '@/shared/api/auth'
 import { getAuth } from '@/shared/api/auth'
+import { isApiError } from '@/shared/api/errors'
+import { mutationOptions, queryOptions } from '@tanstack/react-query'
+import { authKeys } from './auth.keys'
 
 export class AuthUnavailableError extends Error {
   readonly phase = 'auth-unavailable'
@@ -14,7 +14,7 @@ export class AuthUnavailableError extends Error {
 }
 
 export function isNetworkLikeError(error: unknown): boolean {
-  return isAxiosError(error) && error.response?.status === undefined
+  return isApiError(error) && (error.isNetworkError || error.status === undefined)
 }
 
 export const meQueryOptions = () =>
@@ -24,11 +24,10 @@ export const meQueryOptions = () =>
       try {
         return await getAuth().meApiV1AuthMeGet()
       } catch (error) {
-        if (!isAxiosError(error)) {
+        if (!isApiError(error)) {
           throw error
         }
-        const status = error.response?.status
-        if (status === 401 || status === 403) {
+        if (error.status === 401 || error.status === 403) {
           return { user: null }
         }
         if (isNetworkLikeError(error)) {

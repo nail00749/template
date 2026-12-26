@@ -7,7 +7,6 @@ import {
   ComboboxEmpty,
   ComboboxInput,
   ComboboxItem,
-  ComboboxItemIndicator,
   ComboboxList,
   ComboboxListSkeleton,
   useComboboxAnchor,
@@ -70,7 +69,8 @@ export function AsyncComboboxFieldForm({
   const selectedOption =
     options.find((option) => option.value === field.state.value) ?? selectedOptionFromProps
   const [open, setOpen] = useState(false)
-  const [searchValue, setSearchValue] = useState(selectedOption?.label ?? '')
+  const [searchValue, setSearchValue] = useState('')
+  const displayedInputValue = open ? searchValue : (selectedOption?.label ?? '')
   const debouncedSearchValue = useDebouncedValue(searchValue, debounceMs)
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
   const notifySearchValueChange = useEffectEvent(onSearchValueChange)
@@ -80,12 +80,6 @@ export function AsyncComboboxFieldForm({
       notifySearchValueChange(debouncedSearchValue)
     }
   }, [debouncedSearchValue, open])
-
-  useEffect(() => {
-    if (!open) {
-      setSearchValue(selectedOption?.label ?? '')
-    }
-  }, [open, selectedOption?.label])
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen)
@@ -109,7 +103,7 @@ export function AsyncComboboxFieldForm({
         filteredItems={options}
         filter={null}
         value={selectedOption}
-        inputValue={searchValue}
+        inputValue={displayedInputValue}
         disabled={disabled}
         isItemEqualToValue={(option, value) => option.value === value.value}
         onInputValueChange={setSearchValue}
@@ -157,7 +151,6 @@ export function AsyncComboboxFieldForm({
                       disabled={option.disabled}
                     >
                       {option.label}
-                      <ComboboxItemIndicator />
                     </ComboboxItem>
                   ))}
                 </ComboboxList>

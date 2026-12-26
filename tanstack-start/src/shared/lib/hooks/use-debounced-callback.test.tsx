@@ -26,7 +26,9 @@ describe('useDebouncedCallback', () => {
     expect(callback).not.toHaveBeenCalled()
     expect(result.current.isPending()).toBe(true)
 
-    act(() => vi.advanceTimersByTime(1))
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
 
     expect(callback).toHaveBeenCalledExactlyOnceWith('latest')
     expect(result.current.isPending()).toBe(false)
@@ -59,15 +61,23 @@ describe('useDebouncedCallback', () => {
       { initialProps: { callback: firstCallback } },
     )
 
-    act(() => result.current.run('updated'))
+    act(() => {
+      result.current.run('updated')
+    })
     rerender({ callback: latestCallback })
-    act(() => vi.advanceTimersByTime(100))
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
     expect(firstCallback).not.toHaveBeenCalled()
     expect(latestCallback).toHaveBeenCalledExactlyOnceWith('updated')
 
-    act(() => result.current.run('unmounted'))
+    act(() => {
+      result.current.run('unmounted')
+    })
     unmount()
-    act(() => vi.advanceTimersByTime(100))
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
     expect(latestCallback).toHaveBeenCalledTimes(1)
   })
 })

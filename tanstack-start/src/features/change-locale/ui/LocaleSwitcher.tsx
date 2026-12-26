@@ -4,7 +4,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 const localeLabels = { ru: 'Русский', en: 'English' }
 
-export function LocaleSwitcher() {
+export interface LocaleSwitcherProps {
+  className?: string
+}
+
+export function LocaleSwitcher({ className }: LocaleSwitcherProps = {}) {
   const { locale, setLocale } = useAppLocale()
   const content = useIntlayer('locale-switcher')
   return (
@@ -19,10 +23,11 @@ export function LocaleSwitcher() {
       <SelectTrigger
         size="sm"
         aria-label={content.label.value}
+        className={className}
       >
         <SelectValue>{localeLabels[locale]}</SelectValue>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent align="end">
         <SelectItem value="ru">Русский</SelectItem>
         <SelectItem value="en">English</SelectItem>
       </SelectContent>

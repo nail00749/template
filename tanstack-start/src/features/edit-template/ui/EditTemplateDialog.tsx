@@ -3,12 +3,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { isAxiosError } from 'axios'
+import { isApiError } from '@/shared/api/errors'
 import type { DialogProps } from '@/shared/ui/dialog-provider'
 import type { TemplateUpdate } from '@/shared/api/admin'
 import { templateMutations } from '@/entities/template'
 import { templateKeys } from '@/entities/template'
-import { useAppForm } from '@/shared/ui/form'
+import { Form, useAppForm } from '@/shared/ui/form'
 import { getMessageFromError } from '@/shared/lib/utils'
 import { useAppLocale, type AppLocale } from '@/shared/lib/i18n'
 import { useIntlayer } from 'react-intlayer'
@@ -101,7 +101,7 @@ export function EditTemplateDialog({
       try {
         await mutation.mutateAsync({ templateId, data })
       } catch (e) {
-        if (isAxiosError(e) && e.response?.status === 409) {
+        if (isApiError(e) && e.status === 409) {
           setConflictName(value.name)
         }
         toast.error(getMessageFromError(e, undefined, locale))
@@ -116,11 +116,8 @@ export function EditTemplateDialog({
         <DialogDescription>{content.description}</DialogDescription>
       </DialogHeader>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          form.handleSubmit()
-        }}
+      <Form
+        form={form}
         className="space-y-4"
       >
         <form.AppField name="name">
@@ -144,17 +141,13 @@ export function EditTemplateDialog({
           >
             {content.cancel}
           </Button>
-          <form.AppForm>
-            <form.Subscribe selector={(state) => state.values.name}>
-              {(name) => (
-                <form.SubmitButton disabled={conflictName === name}>
-                  {content.save}
-                </form.SubmitButton>
-              )}
-            </form.Subscribe>
-          </form.AppForm>
+          <form.Subscribe selector={(state) => state.values.name}>
+            {(name) => (
+              <form.SubmitButton disabled={conflictName === name}>{content.save}</form.SubmitButton>
+            )}
+          </form.Subscribe>
         </DialogFooter>
-      </form>
+      </Form>
     </DialogContent>
   )
 }

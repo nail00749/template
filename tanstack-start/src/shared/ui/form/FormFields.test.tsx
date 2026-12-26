@@ -389,4 +389,58 @@ describe('shared form fields', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Удалить файл document.PDF' }))
     expect(screen.getByLabelText('Выбранный файл').textContent).toBe('')
   })
+
+  it('binds SwitchForm, PasswordFieldForm, MultiFileFieldForm, and DateRangePickerForm', () => {
+    function ExtendedFieldsHarness() {
+      const form = useAppForm({
+        defaultValues: {
+          notifications: false,
+          password: '',
+          files: [] as File[],
+          period: undefined as { from?: Date; to?: Date } | undefined,
+        },
+        onSubmit: async () => undefined,
+      })
+
+      return (
+        <>
+          <form.AppField name="notifications">
+            {(field) => <field.SwitchForm label="Уведомления" />}
+          </form.AppField>
+          <form.AppField name="password">
+            {(field) => <field.PasswordFieldForm label="Пароль" />}
+          </form.AppField>
+          <form.AppField name="files">
+            {(field) => <field.MultiFileFieldForm label="Файлы" />}
+          </form.AppField>
+          <form.AppField name="period">
+            {(field) => <field.DateRangePickerForm label="Период" />}
+          </form.AppField>
+          <form.Subscribe selector={(state) => state.values}>
+            {(values) => (
+              <output aria-label="Сводка">
+                {`${String(values.notifications)}|${values.password}|${values.files.length}`}
+              </output>
+            )}
+          </form.Subscribe>
+        </>
+      )
+    }
+
+    render(<ExtendedFieldsHarness />)
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Уведомления' }))
+    fireEvent.change(screen.getByLabelText('Пароль'), { target: { value: 'secret' } })
+    fireEvent.change(screen.getByLabelText('Файлы'), {
+      target: {
+        files: [
+          new File(['a'], 'a.pdf', { type: 'application/pdf' }),
+          new File(['b'], 'b.pdf', { type: 'application/pdf' }),
+        ],
+      },
+    })
+
+    expect(screen.getByLabelText('Сводка').textContent).toBe('true|secret|2')
+    expect(screen.getByRole('button', { name: 'Период' }).textContent).toContain('Выберите период')
+  })
 })

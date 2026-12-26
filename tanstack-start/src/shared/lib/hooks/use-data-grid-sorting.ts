@@ -1,5 +1,13 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { OnChangeFn, PaginationState, SortingState } from '@tanstack/react-table'
+import type {
+  ColumnFiltersState,
+  ColumnPinningState,
+  ColumnVisibilityState,
+  OnChangeFn,
+  PaginationState,
+  RowSelectionState,
+  SortingState,
+} from '@tanstack/react-table'
 
 type SortDirection = 'asc' | 'desc'
 
@@ -12,13 +20,25 @@ type Options<T> = {
   initialSort?: SortState<T>
   initialPageIndex?: number
   initialPageSize?: number
+  initialColumnFilters?: ColumnFiltersState
+  initialGlobalFilter?: string
+  initialColumnVisibility?: ColumnVisibilityState
+  initialColumnPinning?: ColumnPinningState
 } & (
   | { pagination: PaginationState; onPaginationChange: OnChangeFn<PaginationState> }
   | { pagination?: never; onPaginationChange?: never }
 )
 
 export const useDataGridState = <T>(options: Options<T> = {}) => {
-  const { initialSort, initialPageIndex = 0, initialPageSize = 10 } = options
+  const {
+    initialSort,
+    initialPageIndex = 0,
+    initialPageSize = 10,
+    initialColumnFilters = [],
+    initialGlobalFilter = '',
+    initialColumnVisibility = {},
+    initialColumnPinning = { start: [], end: [] },
+  } = options
 
   const [sorting, setSorting] = useState<SortingState>(() => {
     if (!initialSort) {
@@ -35,6 +55,12 @@ export const useDataGridState = <T>(options: Options<T> = {}) => {
     pageIndex: initialPageIndex,
     pageSize: initialPageSize,
   })
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(initialColumnFilters)
+  const [globalFilter, setGlobalFilter] = useState<string>(initialGlobalFilter)
+  const [columnVisibility, setColumnVisibility] =
+    useState<ColumnVisibilityState>(initialColumnVisibility)
+  const [columnPinning, setColumnPinning] = useState<ColumnPinningState>(initialColumnPinning)
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
 
   const sortState = useMemo<SortState<T> | null>(() => {
     const current = sorting[0]
@@ -69,6 +95,22 @@ export const useDataGridState = <T>(options: Options<T> = {}) => {
     [onPaginationChange],
   )
 
+  const onColumnFiltersChange = useCallback<OnChangeFn<ColumnFiltersState>>(
+    (updater) => {
+      setColumnFilters(updater)
+      onPaginationChange((previous) => ({ ...previous, pageIndex: 0 }))
+    },
+    [onPaginationChange],
+  )
+
+  const onGlobalFilterChange = useCallback(
+    (value: string) => {
+      setGlobalFilter(value)
+      onPaginationChange((previous) => ({ ...previous, pageIndex: 0 }))
+    },
+    [onPaginationChange],
+  )
+
   const setSort = useCallback(
     (key: keyof T, direction: SortDirection) => {
       onSortingChange([
@@ -95,6 +137,16 @@ export const useDataGridState = <T>(options: Options<T> = {}) => {
     [onPaginationChange],
   )
 
+  const resetFilters = useCallback(() => {
+    setColumnFilters([])
+    setGlobalFilter('')
+    onPaginationChange((previous) => ({ ...previous, pageIndex: 0 }))
+  }, [onPaginationChange])
+
+  const clearSelection = useCallback(() => {
+    setRowSelection({})
+  }, [])
+
   const queryParams = useMemo(
     () => ({
       page: pagination.pageIndex,
@@ -107,13 +159,25 @@ export const useDataGridState = <T>(options: Options<T> = {}) => {
   return {
     pagination,
     sorting,
+    columnFilters,
+    globalFilter,
+    columnVisibility,
+    columnPinning,
+    rowSelection,
     onSortingChange,
     onPaginationChange,
+    onColumnFiltersChange,
+    onGlobalFilterChange,
+    onColumnVisibilityChange: setColumnVisibility,
+    onColumnPinningChange: setColumnPinning,
+    onRowSelectionChange: setRowSelection,
     queryParams,
     sortState,
     setSort,
     setPageIndex,
     setPageSize,
+    resetFilters,
+    clearSelection,
   }
 }
 

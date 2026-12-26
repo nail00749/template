@@ -2,6 +2,7 @@ import type { DialogProps } from '@/shared/ui/dialog-provider'
 import { useIntlayer } from 'react-intlayer'
 import { useReuploadPptxForm } from '../model/useReuploadPptxForm'
 import { Button } from '@/shared/ui/button'
+import { Form } from '@/shared/ui/form'
 import {
   DialogContent,
   DialogDescription,
@@ -21,7 +22,10 @@ export function ReuploadPptxDialog({
   onClose,
 }: DialogProps<ReuploadPptxDialogProps>) {
   const content = useIntlayer('reupload-template')
-  const { form, isPending } = useReuploadPptxForm({ templateId, onClose })
+  const { form, isPending, uploadProgress, cancelUpload } = useReuploadPptxForm({
+    templateId,
+    onClose,
+  })
 
   return (
     <DialogContent
@@ -37,12 +41,9 @@ export function ReuploadPptxDialog({
         </DialogDescription>
       </DialogHeader>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          form.handleSubmit()
-        }}
-        className="gap-4 flex flex-col"
+      <Form
+        form={form}
+        className="flex flex-col gap-4"
       >
         <form.AppField name="file">
           {(field) => (
@@ -55,6 +56,8 @@ export function ReuploadPptxDialog({
               ]}
               invalidFileMessage={content.pptxExtension.value}
               description={content.fileDescription.value}
+              uploadProgress={uploadProgress}
+              onCancelUpload={cancelUpload}
             />
           )}
         </form.AppField>
@@ -68,11 +71,9 @@ export function ReuploadPptxDialog({
           >
             {content.cancel}
           </Button>
-          <form.AppForm>
-            <form.SubmitButton>{content.update}</form.SubmitButton>
-          </form.AppForm>
+          <form.SubmitButton>{content.update}</form.SubmitButton>
         </DialogFooter>
-      </form>
+      </Form>
     </DialogContent>
   )
 }
