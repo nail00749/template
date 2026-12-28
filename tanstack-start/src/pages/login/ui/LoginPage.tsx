@@ -287,7 +287,7 @@ export function LoginPage() {
           </div>
 
           <div className="ml-auto flex items-center gap-2">
-            <ThemeSwitcher className="border-border/70 bg-card/80 shadow-none hover:bg-muted" />
+            <ThemeSwitcher />
             <LocaleSwitcher className="border-border/70 bg-card/80 shadow-none hover:bg-muted" />
           </div>
         </header>

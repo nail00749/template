@@ -47,8 +47,8 @@ hues bridged to TanStack Charts (`--ts-chart-*`, `--ts-chart-tooltip-*`).
 Keep red for destructive/error states and green for success. Use semantic tokens
 in components instead of hardcoded brand colors. Both themes set `color-scheme` so native browser controls follow the active
 theme. Theme switching is handled by `ThemeProvider` (`next-themes`) and
-`ThemeSwitcher` (`@/features/change-theme`) with View Transitions circular reveal
-(respecting `prefers-reduced-motion`).
+`ThemeSwitcher` (`@/features/change-theme`) with a lunar eclipse and a synchronized
+page crossfade via View Transitions. Reduced motion skips both effects.
 
 ## Motion & transitions
 

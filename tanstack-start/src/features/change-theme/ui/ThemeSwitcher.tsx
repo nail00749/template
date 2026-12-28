@@ -1,12 +1,12 @@
-import { MoonIcon, SunIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import type { MouseEvent } from 'react'
 import { useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { useIntlayer } from 'react-intlayer'
 
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+
+import styles from './ThemeSwitcher.module.css'
 
 const emptySubscribe = () => () => undefined
 
@@ -28,55 +28,35 @@ export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
   const isHydrated = useIsHydrated()
   const isDark = isHydrated && resolvedTheme === 'dark'
 
-  const ariaLabel = isHydrated
-    ? isDark
-      ? content.switchToLight.value
-      : content.switchToDark.value
-    : content.label.value
+  const action = isDark ? content.switchToLight : content.switchToDark
+  const ariaLabel = isHydrated ? action.value : content.label.value
 
-  const handleToggle = (event: MouseEvent<HTMLButtonElement>) => {
+  const handleToggle = () => {
     const nextTheme = isDark ? 'light' : 'dark'
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
+    const root = document.documentElement
     if (
-      typeof document === 'undefined' ||
-      prefersReducedMotion ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
       typeof document.startViewTransition !== 'function'
     ) {
       setTheme(nextTheme)
       return
     }
 
-    const rect = event.currentTarget.getBoundingClientRect()
-    const hasPointerCoords = event.clientX !== 0 || event.clientY !== 0
-    const x = hasPointerCoords ? event.clientX : rect.left + rect.width / 2
-    const y = hasPointerCoords ? event.clientY : rect.top + rect.height / 2
-    const maxRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y),
-    )
+    if (root.dataset.themeTransition) {
+      return
+    }
 
-    const root = document.documentElement
-    root.style.setProperty('--theme-transition-x', `${x}px`)
-    root.style.setProperty('--theme-transition-y', `${y}px`)
-    root.style.setProperty('--theme-transition-r', `${maxRadius}px`)
-    root.dataset.themeTransition = 'active'
-
+    root.dataset.themeTransition = nextTheme
+    const clearTransition = () => {
+      delete root.dataset.themeTransition
+    }
     try {
       const transition = document.startViewTransition(() => {
-        flushSync(() => {
-          setTheme(nextTheme)
-        })
+        flushSync(() => setTheme(nextTheme))
       })
-
-      void transition.finished.finally(() => {
-        delete root.dataset.themeTransition
-      })
+      void transition.finished.then(clearTransition, clearTransition)
     } catch {
-      delete root.dataset.themeTransition
+      clearTransition()
       setTheme(nextTheme)
     }
   }
@@ -84,34 +64,51 @@ export function ThemeSwitcher({ className }: ThemeSwitcherProps) {
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="icon-sm"
+      disabled={!isHydrated}
       onClick={handleToggle}
       aria-label={ariaLabel}
       title={ariaLabel}
-      className={cn('relative overflow-hidden', className)}
+      className={cn('w-[68px] rounded-full border-0', styles.switcher, className)}
     >
       <span
         aria-hidden="true"
-        className="relative flex size-4 items-center justify-center"
+        className={styles.track}
       >
-        <SunIcon
-          className={cn(
-            'size-4 transition-[opacity,scale,filter,rotate] duration-300 ease-[cubic-bezier(0.2,0,0,1)]',
-            isDark
-              ? 'scale-[0.25] -rotate-45 opacity-0 blur-[4px]'
-              : 'scale-100 rotate-0 opacity-100 blur-0',
-          )}
-        />
-        <MoonIcon
-          className={cn(
-            'absolute size-4 transition-[opacity,scale,filter,rotate] duration-300 ease-[cubic-bezier(0.2,0,0,1)]',
-            isDark
-              ? 'scale-100 rotate-0 opacity-100 blur-0'
-              : 'scale-[0.25] rotate-45 opacity-0 blur-[4px]',
-          )}
-        />
+        <span className={styles.sun} />
+        <span className={styles.sparks}>
+          <svg
+            focusable="false"
+            viewBox="-64 -64 128 128"
+            fill="none"
+          >
+            {sparkTrails.map((d, index) => (
+              <path
+                key={index}
+                d={d}
+                stroke="currentColor"
+                strokeWidth={0.45 + index * 0.12}
+              />
+            ))}
+          </svg>
+        </span>
+        <span className={styles.moon} />
       </span>
     </Button>
   )
 }
+
+// Fixed spiral trails keep server and client markup identical.
+const sparkTrails = Array.from({ length: 3 }, (_, layer) =>
+  Array.from({ length: 80 }, (_, i) => {
+    const radius = 14 + ((i * 17 + layer * 7) % 31)
+    const angle = i * 2.4 + layer * 2 + radius / 16 + Math.sin(i * 42 + layer) * 0.32
+    const length = 1 + ((i * 13 + layer) % 5)
+    const x = radius * Math.cos(angle)
+    const y = radius * Math.sin(angle)
+    const dx = length * Math.cos(angle + 1)
+    const dy = length * Math.sin(angle + 1)
+    return `M${x.toFixed(1)} ${y.toFixed(1)}l${dx.toFixed(1)} ${dy.toFixed(1)}`
+  }).join(''),
+)

@@ -1,0 +1,222 @@
+:global(html[data-theme-transition]) .switcher {
+  view-transition-name: eclipse;
+}
+
+.track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #d6d5d5, #fff8eb);
+  box-shadow:
+    inset 1px 2px 4px #302b2859,
+    inset -1px -1px 2px white;
+}
+
+.sun,
+.moon,
+.sparks {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.sun {
+  background: radial-gradient(#fffff9 35%, #fffdd1 63%, #ffcc58 72%);
+  box-shadow:
+    0 0 6px #fff8ac,
+    0 0 16px #ffcf6480;
+}
+
+.moon {
+  transform: translateX(-36px);
+  background:
+    radial-gradient(ellipse at 68% 32%, #67667677 9%, transparent 16%),
+    radial-gradient(circle at 34% 64%, #625c5b66 5%, transparent 10%),
+    radial-gradient(circle at 42% 42%, #88858b77 12%, transparent 21%),
+    radial-gradient(ellipse at 60% 78%, #57535666 6%, transparent 15%),
+    radial-gradient(circle at 95% 40%, #fffcec 12%, #d2cdca 37%, #9a999d 66%, #4f4c51);
+  box-shadow:
+    -2px 2px 4px #24202655,
+    inset -2px 0 3px #fff8da;
+}
+
+.moon::before,
+.moon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.moon::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.23' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h28v28H0z'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+.moon::after {
+  background: radial-gradient(circle at 40% 40%, #191923, #08080d 75%);
+  box-shadow:
+    0 0 1px 1px #fff9eea6,
+    0 0 5px #fff3da70;
+  opacity: 0;
+}
+
+:global(.dark) .track {
+  background:
+    radial-gradient(1px 1px at 24% 40%, #bbb, transparent),
+    radial-gradient(1px 1px at 43% 72%, #888, transparent), #16161e;
+  box-shadow:
+    inset 1px 2px 4px #06060b,
+    0 0 0 1px #ffffff20;
+}
+
+:global(.dark) .moon {
+  transform: none;
+}
+
+:global(.dark) .moon::after {
+  opacity: 1;
+}
+
+:global(.dark) .sun {
+  background: #ff9948;
+  box-shadow: 0 0 5px #ffe4b9;
+}
+
+.sparks {
+  opacity: 0;
+}
+
+.sparks svg {
+  position: absolute;
+  inset: -50px;
+  width: 128px;
+  height: 128px;
+  overflow: visible;
+}
+
+.sparks path:nth-child(2) {
+  opacity: 0.65;
+}
+
+.sparks path:nth-child(3) {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html.dark[data-theme-transition='dark']) .track,
+  :global(html.light[data-theme-transition='light']) .track {
+    animation: dusk 620ms both;
+    & .moon {
+      animation: orbit 620ms ease-in-out both;
+    }
+    & .moon::after {
+      animation: shadow 620ms both;
+    }
+    & .sun {
+      animation: corona 620ms both;
+    }
+    & .sparks {
+      animation: burst 760ms 230ms both;
+    }
+  }
+
+  :global(html.light[data-theme-transition='light']) .track {
+    &,
+    & .moon,
+    & .moon::after,
+    & .sun {
+      animation-direction: reverse;
+    }
+    & .sparks {
+      animation-delay: 0ms;
+    }
+  }
+}
+
+@keyframes orbit {
+  from {
+    transform: translateX(-36px);
+  }
+  65% {
+    transform: translateX(-6px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes shadow {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  80% {
+    opacity: 1;
+    box-shadow:
+      0 0 2px 1px white,
+      0 0 9px #ffdcaa;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dusk {
+  0%,
+  32% {
+    background: #ede8e4;
+    box-shadow:
+      inset 1px 2px 4px #302b2859,
+      inset -1px -1px 2px white;
+  }
+  65% {
+    background: #525972;
+  }
+  to {
+    background: #16161e;
+    box-shadow:
+      inset 1px 2px 4px #06060b,
+      0 0 0 1px #ffffff20;
+  }
+}
+
+@keyframes corona {
+  from {
+    background: #fffed1;
+    box-shadow: 0 0 14px #ffe991;
+  }
+  70% {
+    background: #ffb358;
+    box-shadow: 0 0 18px #ffa347;
+  }
+  to {
+    background: #ff9948;
+    box-shadow: 0 0 5px #ffe4b9;
+  }
+}
+
+@keyframes burst {
+  from {
+    opacity: 0;
+    transform: scale(0.32) rotate(-95deg);
+    color: #fffde0;
+  }
+  22% {
+    opacity: 1;
+    color: #ffcf77;
+  }
+  55% {
+    opacity: 0.75;
+    color: #fa8750;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.25) rotate(70deg);
+    color: #e3596b;
+  }
+}
