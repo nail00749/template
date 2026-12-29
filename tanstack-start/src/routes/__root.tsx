@@ -1,4 +1,6 @@
 import { HeadContent, Scripts, createRootRouteWithContext, useRouter } from '@tanstack/react-router'
+import { ThemeContext, type ThemePreference } from '@/shared/lib/theme'
+import { systemThemeScript, useDocumentTheme } from '@/app/providers/useDocumentTheme'
 import { useState } from 'react'
 import { IntlayerProvider } from 'react-intlayer'
 import { isAppLocale, setRequestLocale, type AppLocale } from '@/shared/lib/i18n'
@@ -12,6 +14,7 @@ import { Providers } from '@/app/providers'
 import { LocalizedTitle } from '@/app/integrations/i18n/LocalizedTitle'
 
 interface MyRouterContext {
+  theme: ThemePreference
   locale: AppLocale
   queryClient: QueryClient
 }
@@ -52,6 +55,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 export function RootDocument({ children }: { children: React.ReactNode }) {
   const router = useRouter()
+  const initialTheme = router.options.context.theme ?? 'system'
+  const theme = useDocumentTheme(initialTheme)
   const [locale, setLocale] = useState(router.options.context.locale)
 
   const changeLocale = (value: string) => {
@@ -66,10 +71,15 @@ export function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang={locale}
+      data-theme={initialTheme}
+      className={theme.resolvedTheme}
       dir="ltr"
       suppressHydrationWarning
     >
       <head>
+        {initialTheme === 'system' && (
+          <script dangerouslySetInnerHTML={{ __html: systemThemeScript }} />
+        )}
         <HeadContent />
         <LocalizedTitle locale={locale} />
       </head>
@@ -80,13 +90,15 @@ export function RootDocument({ children }: { children: React.ReactNode }) {
           setLocale={changeLocale}
           isCookieEnabled={false}
         >
-          <Providers>
-            {children}
+          <ThemeContext.Provider value={theme}>
+            <Providers>
+              {children}
 
-            <Toaster position="top-right" />
+              <Toaster position="top-right" />
 
-            {/* <Devtools />*/}
-          </Providers>
+              {/* <Devtools />*/}
+            </Providers>
+          </ThemeContext.Provider>
         </IntlayerProvider>
 
         <Scripts />

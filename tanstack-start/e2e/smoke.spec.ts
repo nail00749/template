@@ -17,9 +17,20 @@ test.describe('Template frontend smoke', () => {
     await expect(page.getByRole('button', { name: /корпоративный|corporate/i })).toBeVisible()
 
     // Toggle dark theme and verify class on <html>
-    const themeToggle = page.getByRole('button', { name: /темн|тёмн|dark|light|светл|тему/i })
+    const themeToggle = page.getByRole('switch', { name: /светлая тема|light theme/i })
     await themeToggle.click()
     await expect(page.locator('html')).toHaveClass(/dark/)
+
+    await expect
+      .poll(
+        async () =>
+          (await page.context().cookies()).find(({ name }) => name === 'APP_THEME')?.value,
+      )
+      .toBe('dark')
+    const response = await page.reload()
+    expect(await response?.text()).toMatch(/<html[^>]+class="dark"/)
+    await expect(themeToggle).toBeEnabled()
+    await expect(themeToggle).not.toBeChecked()
 
     // Switch locale via Base UI Select and verify dropdown renders cleanly
     const localeSelect = page.getByRole('combobox')

@@ -1,11 +1,12 @@
 import { createRouter } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 import { getRequestLocale, resolveLocale, type AppLocale } from '@/shared/lib/i18n'
+import { getRequestTheme, resolveThemePreference, type ThemePreference } from '@/shared/lib/theme'
 import { routeTree } from './routeTree.gen'
 import * as TanstackQuery from '@/app/integrations/tanstack-query/root-provider'
 
 export const getRouter = async () => {
-  const locale = await getRequestLocale()
+  const [locale, theme] = await Promise.all([getRequestLocale(), getRequestTheme()])
   let navigateToLogin: (() => void) | undefined
 
   const rqContext = TanstackQuery.getContext(locale, {
@@ -19,6 +20,7 @@ export const getRouter = async () => {
     context: {
       ...rqContext,
       locale,
+      theme,
     },
 
     defaultPreload: 'intent',
@@ -39,9 +41,18 @@ export const getRouter = async () => {
         return toIndex < fromIndex ? ['page-back'] : ['page-forward']
       },
     },
-    dehydrate: (): { locale: AppLocale } => ({ locale: router.options.context.locale }),
+    dehydrate: (): { locale: AppLocale; theme: ThemePreference } => ({
+      locale: router.options.context.locale,
+      theme: router.options.context.theme,
+    }),
     hydrate: (data) => {
-      router.update({ context: { ...router.options.context, locale: resolveLocale(data.locale) } })
+      router.update({
+        context: {
+          ...router.options.context,
+          locale: resolveLocale(data.locale),
+          theme: resolveThemePreference(data.theme),
+        },
+      })
     },
   })
 

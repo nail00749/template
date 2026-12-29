@@ -1,0 +1,159 @@
+.track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #c1c6ce, #f3f1ec 60%, #ffe4a3);
+  box-shadow:
+    inset 1px 2px 4px #271e1859,
+    inset -1px -1px 2px white,
+    0 1px 2px #15132422;
+}
+
+.track::before,
+.thumb::before,
+.thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.track::before {
+  opacity: 0;
+  background:
+    radial-gradient(0.9px 0.9px at 64% 64%, #c6daff, transparent),
+    radial-gradient(0.8px 0.8px at 85% 32%, #fff, transparent),
+    radial-gradient(0.7px 0.7px at 70% 22%, #8fb3ea, transparent),
+    radial-gradient(0.7px 0.7px at 79% 74%, #edd3bd, transparent),
+    radial-gradient(ellipse at 30% 65%, #384566, #101322 75%);
+  box-shadow:
+    inset 1px 2px 5px #03030a,
+    inset 0 -1px 1px #ffffff38;
+}
+
+.thumb {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow:
+    -1px 2px 4px #783c1559,
+    0 0 7px #ffcf52,
+    0 0 16px #ffcc6499;
+}
+
+.thumb::before {
+  inset: -21px;
+  background: url('./corona.webp') center/cover;
+  filter: sepia(1) saturate(4);
+}
+
+.thumb::after {
+  /* 41 orthographic views of the same sphere over a half turn. */
+  background: #ffda61 url('./orbit.webp') center top / 100% 4100% no-repeat;
+  box-shadow: inset 0 0 1px #fffff2;
+}
+
+.sparks {
+  position: absolute;
+  top: -50px;
+  left: -50px;
+  width: 128px;
+  height: 128px;
+}
+
+.track[data-phase='night']::before {
+  opacity: 1;
+}
+.track[data-phase='night'] .thumb {
+  transform: translateX(-36px);
+  box-shadow:
+    0 2px 5px #000b,
+    0 0 7px #9fbaff66;
+}
+.track[data-phase='night'] .thumb::after {
+  background-position: center bottom;
+  background-color: #848ca1;
+}
+.track[data-phase='night'] .thumb::before {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track[data-moving] {
+    &::before {
+      animation: dusk 680ms both;
+    }
+    & .thumb {
+      animation: roll 680ms ease-in-out both;
+    }
+    & .thumb::before {
+      animation: corona 680ms both;
+    }
+    & .thumb::after {
+      animation: spin 680ms steps(40) both;
+    }
+  }
+  .track[data-moving][data-phase='day'] {
+    &::before,
+    & .thumb,
+    & .thumb::before,
+    & .thumb::after {
+      animation-direction: reverse;
+    }
+  }
+}
+
+@keyframes roll {
+  from {
+    transform: translateX(0);
+    box-shadow:
+      -1px 2px 4px #783c1559,
+      0 0 7px #ffcf52,
+      0 0 16px #ffcc6499;
+  }
+  to {
+    transform: translateX(-36px);
+    box-shadow:
+      0 2px 5px #000b,
+      0 0 7px #9fbaff66;
+  }
+}
+
+@keyframes spin {
+  from {
+    background-position: center top;
+  }
+  to {
+    background-position: center bottom;
+  }
+}
+
+@keyframes dusk {
+  0%,
+  24% {
+    opacity: 0;
+  }
+  80%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes corona {
+  from {
+    opacity: 1;
+  }
+  42% {
+    opacity: 1;
+    transform: rotate(-25deg) scale(1.16);
+  }
+  85%,
+  100% {
+    opacity: 0;
+    transform: rotate(-50deg);
+  }
+}

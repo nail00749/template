@@ -46,9 +46,15 @@ while `--chart-1`..`--chart-5` define light/dark calibrated data-visualization
 hues bridged to TanStack Charts (`--ts-chart-*`, `--ts-chart-tooltip-*`).
 Keep red for destructive/error states and green for success. Use semantic tokens
 in components instead of hardcoded brand colors. Both themes set `color-scheme` so native browser controls follow the active
-theme. Theme switching is handled by `ThemeProvider` (`next-themes`) and
-`ThemeSwitcher` (`@/features/change-theme`) with View Transitions circular reveal
-(respecting `prefers-reduced-motion`).
+theme. The root document reads the per-request `APP_THEME` cookie (`light` or
+`dark`, one year, `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS) via
+`@/shared/lib/theme`, falling back to the system preference when absent.
+Theme switching is handled by `@/features/change-theme` (`ThemeSwitcher` and
+`useThemeSwitch`). `ThemeSwitcher` uses the shared `Switch` by default and
+supports `variant="orbit"` (rolling sun/moon sphere, 68 × 32 px; checked = sun
+on the right, unchecked = moon on the left), which the login page and admin
+layout opt into. View Transitions crossfade the page while keeping the orbit
+switcher above the snapshots; reduced motion skips both effects.
 
 ## Motion & transitions
 
