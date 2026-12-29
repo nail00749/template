@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link, Outlet, linkOptions, useLocation, useRouter } from '@tanstack/react-router'
 import { BarChart3Icon, GlobeIcon, LayoutTemplateIcon, LogOutIcon, SunMoonIcon } from 'lucide-react'
-import { useTheme } from 'next-themes'
 import { useIntlayer } from 'react-intlayer'
 import { LocaleSwitcher } from '@/features/change-locale'
-import { ThemeSwitcher } from '@/features/change-theme'
+import { ThemeSwitcher, useThemeSwitch } from '@/features/change-theme'
 import { useLogout } from '@/features/logout'
 import { useAppLocale } from '@/shared/lib/i18n'
 import { Button } from '@/shared/ui/button'
@@ -56,7 +55,7 @@ export function AdminLayout({ templateId, defaultSidebarOpen = true }: AdminLayo
   const content = useIntlayer('admin-layout')
   const router = useRouter()
   const { locale, setLocale } = useAppLocale()
-  const { resolvedTheme, setTheme } = useTheme()
+  const { toggleTheme } = useThemeSwitch()
   const [commandOpen, setCommandOpen] = useState(false)
   const logoutMutation = useLogout({
     onSuccess: async () => {
@@ -98,7 +97,7 @@ export function AdminLayout({ templateId, defaultSidebarOpen = true }: AdminLayo
         icon: SunMoonIcon,
         keywords: ['theme', 'dark', 'light', 'тема', 'тёмная', 'светлая'],
         onSelect: () => {
-          setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')
+          toggleTheme()
         },
       },
       {
@@ -132,10 +131,9 @@ export function AdminLayout({ templateId, defaultSidebarOpen = true }: AdminLayo
       content.toggleTheme.value,
       locale,
       logoutMutation,
-      resolvedTheme,
       router,
       setLocale,
-      setTheme,
+      toggleTheme,
     ],
   )
 
@@ -202,7 +200,7 @@ export function AdminLayout({ templateId, defaultSidebarOpen = true }: AdminLayo
             <AdminBreadcrumbs templateId={templateId} />
             <div className="ml-auto flex shrink-0 items-center gap-2">
               <CommandPaletteTrigger onClick={() => setCommandOpen(true)} />
-              <ThemeSwitcher />
+              <ThemeSwitcher variant="orbit" />
               <LocaleSwitcher />
             </div>
           </header>

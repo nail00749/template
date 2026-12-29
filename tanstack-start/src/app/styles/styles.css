@@ -229,7 +229,11 @@
   view-transition-name: page-content;
 }
 
-/* Keep the eclipse live above the two page snapshots. */
+/* Keep the orbit switcher live above the two page snapshots. */
+:root[data-theme-transition] [data-theme-switcher='orbit'] {
+  view-transition-name: eclipse;
+}
+
 :root[data-theme-transition]::view-transition-group(eclipse) {
   z-index: 1;
   animation: none;
