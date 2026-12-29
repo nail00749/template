@@ -5,6 +5,7 @@ export default {
   content: {
     dashboard: t({ ru: 'Аналитика', en: 'Analytics' }),
     templates: t({ ru: 'Шаблоны', en: 'Templates' }),
+    uiKit: t({ ru: 'UI-кит', en: 'UI Kit' }),
     template: t({ ru: 'Шаблон', en: 'Template' }),
     navigation: t({ ru: 'Навигация', en: 'Navigation' }),
     actions: t({ ru: 'Действия', en: 'Actions' }),

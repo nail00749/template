@@ -9,7 +9,7 @@ import appCss from '@/app/styles/styles.css?url'
 
 import { NotFound } from '@/widgets/not-found'
 import { RootErrorBoundary } from '@/widgets/root-error-boundary'
-import { Toaster } from '@/shared/ui/sonner'
+import { Toaster } from '@/shared/ui/toast'
 import { Providers } from '@/app/providers'
 import { LocalizedTitle } from '@/app/integrations/i18n/LocalizedTitle'
 

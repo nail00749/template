@@ -11,5 +11,6 @@ export default {
       en: 'Presentation templates — Admin Panel',
     }),
     template: t({ ru: 'Шаблон', en: 'Template' }),
+    uiKit: t({ ru: 'UI-кит шаблона', en: 'Template UI Kit' }),
   },
 } satisfies Dictionary

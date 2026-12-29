@@ -4,6 +4,7 @@ import { LocaleSwitcher } from '@/features/change-locale'
 import { ThemeSwitcher } from '@/features/change-theme'
 import { env } from '@/shared/config/env'
 import { Button } from '@/shared/ui/button'
+import { GradientSurface } from '@/shared/ui/gradient-surface'
 import { Logo } from '@/shared/ui/Logo'
 import { LoginArchitecturalArtwork } from './LoginArchitecturalArtwork'
 
@@ -15,9 +16,16 @@ export function LoginPage() {
     <div className="grid min-h-svh bg-background lg:grid-cols-[1.12fr_1fr]">
       {/* Architectural brand showcase panel */}
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#111114] p-10 text-zinc-100 lg:flex xl:p-14 dark:border-r dark:border-border/70">
+        <GradientSurface
+          preset="blue-crossing"
+          grain={0.22}
+          glassIntensity={0.48}
+          speed={0.18}
+          className="pointer-events-none !absolute inset-0 opacity-65"
+        />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_20%_15%,rgba(96,165,250,0.14),transparent_65%),radial-gradient(50%_45%_at_85%_85%,rgba(45,212,191,0.1),transparent_65%)]"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0b0d14]/75 via-[#0b0d14]/45 to-[#0b0d14]/88"
         />
 
         <div className="relative z-10 flex items-center gap-3">

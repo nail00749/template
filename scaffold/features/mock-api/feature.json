@@ -1,0 +1,6 @@
+{
+  "id": "mock-api",
+  "label": "Mock API (offline dev mode)",
+  "description": "In-memory isomorphic mock API handlers for auth and templates so the app runs immediately without a backend",
+  "overwrites": ["src/shared/api/client.ts"]
+}

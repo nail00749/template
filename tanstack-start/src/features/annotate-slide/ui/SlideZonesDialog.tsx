@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/shared/ui/toast'
 import { SlidePreview } from '@/entities/template'
 import { useIntlayer } from 'react-intlayer'
 import { ZoneCard } from './zone-annotation/ZoneCard'

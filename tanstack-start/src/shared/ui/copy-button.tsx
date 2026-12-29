@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckIcon, CopyIcon } from 'lucide-react'
 import { useIntlayer } from 'react-intlayer'
-import { toast } from 'sonner'
+import { toast } from './toast'
 
 import { cn } from '@/shared/lib/utils'
 import { Button, type ButtonProps } from '@/shared/ui/button'

@@ -38,6 +38,7 @@ interface DataGridToolbarProps<T extends RowData> {
   clientSide: boolean
   selectedRows: Array<T>
   bulkActions?: (selectedRows: Array<T>, clearSelection: () => void) => ReactNode
+  bulkActionsPosition?: 'toolbar' | 'floating'
   onClearSelection: () => void
   onResetFilters: () => void
 }
@@ -57,6 +58,7 @@ export function DataGridToolbar<T extends RowData>({
   clientSide,
   selectedRows,
   bulkActions,
+  bulkActionsPosition = 'toolbar',
   onClearSelection,
   onResetFilters,
 }: DataGridToolbarProps<T>) {
@@ -86,7 +88,7 @@ export function DataGridToolbar<T extends RowData>({
     enableDensityToggle
 
   const hasActiveFilters = globalFilter.trim().length > 0 || columnFilters.length > 0
-  const hasSelection = selectedRows.length > 0
+  const hasSelection = selectedRows.length > 0 && bulkActionsPosition === 'toolbar'
 
   if (!hasMainRow && !hasActiveFilters && !hasSelection) {
     return null

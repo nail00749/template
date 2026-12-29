@@ -16,6 +16,8 @@ export function getLocalizedRouteTitle(
       return content.dashboard
     case 'templates':
       return content.templates
+    case 'uiKit':
+      return content.uiKit
     case 'template': {
       let name = ''
       if (

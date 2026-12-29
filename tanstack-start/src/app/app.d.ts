@@ -35,6 +35,6 @@ declare module '@tanstack/react-table' {
 // Routes declare metadata; the document renders it reactively when locale changes.
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
-    titleKey?: 'admin' | 'login' | 'dashboard' | 'templates' | 'template'
+    titleKey?: 'admin' | 'login' | 'dashboard' | 'templates' | 'template' | 'uiKit'
   }
 }

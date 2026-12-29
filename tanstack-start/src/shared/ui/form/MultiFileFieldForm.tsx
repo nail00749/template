@@ -1,4 +1,4 @@
-import { toast } from 'sonner'
+import { toast } from '@/shared/ui/toast'
 import { useIntlayer } from 'react-intlayer'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field'
 import { FileDropzone } from '@/shared/ui/file-dropzone'

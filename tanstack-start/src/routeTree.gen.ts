@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as UiKitRouteImport } from './routes/ui-kit'
 import { Route as AdminDashboardRouteImport } from './routes/_admin/dashboard'
 import { Route as AdminTemplatesIndexRouteImport } from './routes/_admin/templates/index'
 import { Route as AdminTemplatesTemplateIdRouteImport } from './routes/_admin/templates/$templateId'
@@ -28,6 +29,11 @@ const AdminRoute = AdminRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UiKitRoute = UiKitRouteImport.update({
+  id: '/ui-kit',
+  path: '/ui-kit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminDashboardRoute = AdminDashboardRouteImport.update({
@@ -50,6 +56,7 @@ const AdminTemplatesTemplateIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/ui-kit': typeof UiKitRoute
   '/dashboard': typeof AdminDashboardRoute
   '/templates/$templateId': typeof AdminTemplatesTemplateIdRoute
   '/templates/': typeof AdminTemplatesIndexRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/ui-kit': typeof UiKitRoute
   '/dashboard': typeof AdminDashboardRoute
   '/templates/$templateId': typeof AdminTemplatesTemplateIdRoute
   '/templates': typeof AdminTemplatesIndexRoute
@@ -66,6 +74,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
+  '/ui-kit': typeof UiKitRoute
   '/_admin/dashboard': typeof AdminDashboardRoute
   '/_admin/templates/$templateId': typeof AdminTemplatesTemplateIdRoute
   '/_admin/templates/': typeof AdminTemplatesIndexRoute
@@ -73,14 +82,26 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/login' | '/dashboard' | '/templates/$templateId' | '/templates/'
+    | '/'
+    | '/login'
+    | '/ui-kit'
+    | '/dashboard'
+    | '/templates/$templateId'
+    | '/templates/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/dashboard' | '/templates/$templateId' | '/templates'
+  to:
+    | '/'
+    | '/login'
+    | '/ui-kit'
+    | '/dashboard'
+    | '/templates/$templateId'
+    | '/templates'
   id:
     | '__root__'
     | '/'
     | '/_admin'
     | '/login'
+    | '/ui-kit'
     | '/_admin/dashboard'
     | '/_admin/templates/$templateId'
     | '/_admin/templates/'
@@ -90,6 +111,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
   LoginRoute: typeof LoginRoute
+  UiKitRoute: typeof UiKitRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -113,6 +135,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ui-kit': {
+      id: '/ui-kit'
+      path: '/ui-kit'
+      fullPath: '/ui-kit'
+      preLoaderRoute: typeof UiKitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_admin/dashboard': {
@@ -157,6 +186,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   LoginRoute: LoginRoute,
+  UiKitRoute: UiKitRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

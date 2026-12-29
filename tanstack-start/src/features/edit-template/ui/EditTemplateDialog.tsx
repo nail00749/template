@@ -1,7 +1,7 @@
 import { createRequiredString } from '@/shared/lib/schemas'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/shared/ui/toast'
 import { z } from 'zod'
 import { isApiError } from '@/shared/api/errors'
 import type { DialogProps } from '@/shared/ui/dialog-provider'

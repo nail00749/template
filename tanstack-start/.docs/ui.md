@@ -16,11 +16,12 @@ Use components from `@/shared/ui`.
 - **Pickers**: `select`, `combobox`, `date-picker`, `date-range-picker`,
   `calendar`
 - **Overlays**: `dialog`, `alert-dialog`, `drawer` (Base UI), `sheet`,
-  `command-palette`, `popover`, `dropdown-menu`, `tooltip`
+  `command-palette`, `popover`, `dropdown-menu`, `context-menu`, `preview-card`, `tooltip`
 - **Layout**: `card`, `tabs`, `accordion`, `collapsible`, `separator`,
   `scroll-area`, `container`, `sidebar`
-- **Feedback**: `badge`, `spinner`, `skeleton`, `progress`, `empty-state`,
-  `page-state`, `sonner` (Toaster)
+- **Feedback**: `badge`, `spinner`, `skeleton`, `progress`, `meter`, `empty-state`,
+  `page-state`, `toast` (Base UI `Toast` + `Toaster`)
+- **Surfaces**: `gradient-surface` (WebGL glass/grain shader presets + CSS fallback)
 - **Data**: `DataGrid`, `chart` (`@tanstack/charts` + shadcn `ChartContainer` / `ChartLegend` / `ChartTooltipContent` / `TanStackChart`), `table`, `pagination`, `cells/TruncatedCell`
 - **Navigation**: `breadcrumb` (shadcn Base UI, composed with TanStack Router links)
 - **Branding**: `Logo`, `Picture`, `Typography`, `avatar`

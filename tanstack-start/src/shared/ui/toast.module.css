@@ -1,0 +1,182 @@
+.viewport {
+  position: fixed;
+  z-index: 100;
+  width: min(360px, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  outline: none;
+  pointer-events: none;
+}
+
+.topRight {
+  top: 1rem;
+  right: 1rem;
+}
+
+.topLeft {
+  top: 1rem;
+  left: 1rem;
+}
+
+.topCenter {
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.bottomRight {
+  bottom: 1rem;
+  right: 1rem;
+}
+
+.bottomLeft {
+  bottom: 1rem;
+  left: 1rem;
+}
+
+.bottomCenter {
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.toast {
+  --gap: 0.625rem;
+  --peek: 0.625rem;
+  --scale: calc(max(0, 1 - (var(--toast-index) * 0.06)));
+  --shrink: calc(1 - var(--scale));
+  --height: var(--toast-frontmost-height, var(--toast-height));
+  --offset-y: calc(
+    var(--toast-offset-y) + (var(--toast-index) * var(--gap)) + var(--toast-swipe-movement-y)
+  );
+
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: 100%;
+  pointer-events: auto;
+  user-select: none;
+  touch-action: none;
+  z-index: calc(1000 - var(--toast-index));
+  height: var(--height);
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease,
+    height 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.topToast {
+  top: 0;
+  transform-origin: top center;
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(
+      calc(
+        var(--toast-swipe-movement-y) + (var(--toast-index) * var(--peek)) +
+          (var(--shrink) * var(--height))
+      )
+    )
+    scale(var(--scale));
+}
+
+.bottomToast {
+  bottom: 0;
+  transform-origin: bottom center;
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(
+      calc(
+        var(--toast-swipe-movement-y) - (var(--toast-index) * var(--peek)) -
+          (var(--shrink) * var(--height))
+      )
+    )
+    scale(var(--scale));
+}
+
+.toast[data-expanded] {
+  height: var(--toast-height);
+}
+
+.topToast[data-expanded] {
+  transform: translateX(var(--toast-swipe-movement-x)) translateY(var(--offset-y));
+}
+
+.bottomToast[data-expanded] {
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(
+      calc(
+        var(--toast-offset-y) * -1 + var(--toast-index) * var(--gap) * -1 +
+          var(--toast-swipe-movement-y)
+      )
+    );
+}
+
+.toast[data-limited] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.topToast[data-starting-style] {
+  opacity: 0;
+  transform: translateY(-100%) scale(0.96);
+}
+
+.bottomToast[data-starting-style] {
+  opacity: 0;
+  transform: translateY(100%) scale(0.96);
+}
+
+.toast[data-ending-style] {
+  opacity: 0;
+}
+
+.topToast[data-ending-style]:not([data-limited]):not([data-swipe-direction]) {
+  transform: translateY(-100%) scale(0.96);
+}
+
+.bottomToast[data-ending-style]:not([data-limited]):not([data-swipe-direction]) {
+  transform: translateY(100%) scale(0.96);
+}
+
+.toast[data-ending-style][data-swipe-direction='right'] {
+  transform: translateX(calc(var(--toast-swipe-movement-x) + 120%))
+    translateY(var(--toast-swipe-movement-y));
+}
+
+.toast[data-ending-style][data-swipe-direction='left'] {
+  transform: translateX(calc(var(--toast-swipe-movement-x) - 120%))
+    translateY(var(--toast-swipe-movement-y));
+}
+
+.toast[data-ending-style][data-swipe-direction='up'] {
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(calc(var(--toast-swipe-movement-y) - 120%));
+}
+
+.toast[data-ending-style][data-swipe-direction='down'] {
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(calc(var(--toast-swipe-movement-y) + 120%));
+}
+
+.toast[data-swiping] {
+  transition: none;
+}
+
+.content {
+  transition: opacity 0.2s ease;
+}
+
+.content[data-behind] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.content[data-expanded] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .content {
+    transition: none;
+  }
+}

@@ -30,7 +30,7 @@ vi.mock('@/shared/lib/i18n', async (importOriginal) => ({
 }))
 vi.mock('@/widgets/root-error-boundary', () => ({ RootErrorBoundary: () => null }))
 vi.mock('@/widgets/not-found', () => ({ NotFound: () => null }))
-vi.mock('@/shared/ui/sonner', () => ({ Toaster: () => null }))
+vi.mock('@/shared/ui/toast', () => ({ Toaster: () => null }))
 
 let root: Root | undefined
 
