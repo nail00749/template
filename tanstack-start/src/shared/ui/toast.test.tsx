@@ -51,4 +51,30 @@ describe('Base UI toast', () => {
       expect(screen.queryByRole('heading', { name: 'Уведомление для закрытия' })).toBeNull()
     })
   })
+
+  it('renders rich toast metadata, badge, copyable details, and secondary action', async () => {
+    renderToaster()
+    let secondaryCalled = false
+
+    act(() => {
+      toast.error('Ошибка синхронизации', {
+        badge: 'HTTP 503',
+        description: 'Повторите попытку позже',
+        details: 'trace_id=req_8f92a1c0',
+        secondaryAction: {
+          label: 'Скрыть',
+          onClick: () => {
+            secondaryCalled = true
+          },
+        },
+      })
+    })
+
+    expect(await screen.findByText('HTTP 503')).toBeTruthy()
+    expect(screen.getByText('trace_id=req_8f92a1c0')).toBeTruthy()
+    expect(screen.getByLabelText('Копировать детали')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('Скрыть'))
+    expect(secondaryCalled).toBe(true)
+  })
 })

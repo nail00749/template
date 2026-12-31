@@ -47,6 +47,10 @@ export function TruncatedCell({
 
     check()
 
+    if (typeof ResizeObserver === 'undefined') {
+      return
+    }
+
     const observer = new ResizeObserver(check)
     observer.observe(el)
 

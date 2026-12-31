@@ -1,7 +1,7 @@
 .viewport {
   position: fixed;
   z-index: 100;
-  width: min(360px, calc(100vw - 2rem));
+  width: min(400px, calc(100vw - 2rem));
   display: flex;
   flex-direction: column;
   outline: none;
@@ -174,9 +174,45 @@
   pointer-events: auto;
 }
 
+.progressTrack {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.progressBar {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  animation: toast-progress var(--toast-duration, 4500ms) linear forwards;
+}
+
+.viewport:hover .progressBar,
+.toast:hover .progressBar,
+.toast:focus-within .progressBar {
+  animation-play-state: paused;
+}
+
+@keyframes toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .toast,
   .content {
     transition: none;
+  }
+
+  .progressBar {
+    animation: none;
+    opacity: 0.4;
   }
 }

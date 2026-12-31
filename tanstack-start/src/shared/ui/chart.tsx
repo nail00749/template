@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useMemo } from 'react'
+import { createContext, useContext, useLayoutEffect, useId, useMemo, useRef } from 'react'
 import { XIcon } from 'lucide-react'
 import { useIntlayer } from 'react-intlayer'
 import type { ChartCurve, ChartValue } from '@tanstack/charts'
@@ -9,6 +9,7 @@ import {
 } from '@tanstack/charts/react/tooltip'
 import type { ComponentProps, ComponentType, CSSProperties, ReactNode } from 'react'
 import { cn } from '@/shared/lib/utils'
+import styles from './chart.module.css'
 
 export const CHART_TOOLTIP_CLASS = 'ts-chart-tooltip'
 
@@ -185,6 +186,25 @@ export interface ChartTooltipContentProps<
   formatValue?: (value: string, label: string) => ReactNode
 }
 
+// TanStack measures the portal again one frame after React mounts its body.
+// Let that correction snap, including when reusing a previously hidden portal.
+function enableTooltipMotion(card: HTMLDivElement | null) {
+  const portal = card?.closest('.ts-chart-tooltip')
+  if (!portal || typeof requestAnimationFrame === 'undefined') {
+    return
+  }
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(() => portal.setAttribute('data-positioned', ''))
+  })
+  return () => {
+    cancelAnimationFrame(frame)
+    portal.removeAttribute('data-positioned')
+  }
+}
+
+const tooltipCard =
+  'rounded-xl border border-border/80 bg-popover/90 p-2 text-xs text-popover-foreground tabular-nums backdrop-blur-md'
+
 export function ChartTooltipContent<
   TDatum = unknown,
   TXValue extends ChartValue = ChartValue,
@@ -202,7 +222,10 @@ export function ChartTooltipContent<
 
   if (typeof context.content === 'string') {
     return (
-      <div className="min-w-[8rem] rounded-lg border border-border/80 bg-popover/95 px-3 py-2 text-xs text-popover-foreground shadow-lg backdrop-blur-sm tabular-nums">
+      <div
+        ref={enableTooltipMotion}
+        className={cn(styles.tooltip, tooltipCard, 'min-w-32 px-3')}
+      >
         {context.content}
       </div>
     )
@@ -210,18 +233,24 @@ export function ChartTooltipContent<
 
   const { title, rows } = context.content
   const showHeader = (!hideLabel && Boolean(title)) || context.pinned
+  if (!showHeader && rows.length === 0) {
+    return null
+  }
 
   return (
-    <div className="min-w-[11.5rem] rounded-lg border border-border/80 bg-popover/95 px-3 py-2 text-xs text-popover-foreground shadow-lg backdrop-blur-sm">
+    <div
+      ref={enableTooltipMotion}
+      className={cn(styles.tooltip, tooltipCard, 'min-w-48')}
+    >
       {showHeader && (
         <div
           className={cn(
-            'flex items-center justify-between gap-3',
-            rows.length > 0 && 'mb-1.5 border-b border-border/70 pb-1.5',
+            'flex items-center justify-between gap-3 px-1.5 py-1',
+            rows.length > 0 && 'mb-1 border-b border-border/60 pb-2',
           )}
         >
           {!hideLabel && title ? (
-            <span className="font-medium text-foreground">{title}</span>
+            <span className="font-semibold tracking-tight text-foreground">{title}</span>
           ) : (
             <span />
           )}
@@ -230,16 +259,16 @@ export function ChartTooltipContent<
               type="button"
               onClick={context.dismiss}
               aria-label={chartContent.closeTooltip.value}
-              className="-mr-1 inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground"
+              className="-mr-1 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-colors"
             >
-              <XIcon className="size-3" />
+              <XIcon className="size-3.5" />
             </button>
           )}
         </div>
       )}
 
       {rows.length > 0 && (
-        <div className="grid gap-1">
+        <div className="grid gap-0.5">
           {rows.map((row, index) => {
             const matchedConfig = config?.[row.label]
             const displayLabel = matchedConfig?.label ?? row.label
@@ -251,26 +280,28 @@ export function ChartTooltipContent<
                 key={`${row.label}-${index}`}
                 data-active={row.active ? 'true' : 'false'}
                 className={cn(
-                  'flex items-center justify-between gap-4 rounded-sm px-1 py-0.5',
-                  row.active && 'bg-accent/60',
+                  'flex items-center justify-between gap-5 rounded-lg px-2 py-1.5 motion-safe:transition-colors',
+                  row.active && 'bg-accent/70',
                 )}
               >
-                <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                <span className="flex min-w-0 items-center gap-2.5 text-muted-foreground">
                   {swatchColor && (
                     <span
                       aria-hidden="true"
                       className={cn(
                         'shrink-0',
-                        indicator === 'dot' ? 'size-2 rounded-full' : 'h-3 w-1 rounded-full',
+                        indicator === 'dot'
+                          ? 'size-2 rounded-full shadow-[0_0_0_3px_color-mix(in_srgb,currentColor_14%,transparent)]'
+                          : 'h-3.5 w-1 rounded-full',
                       )}
-                      style={{ backgroundColor: swatchColor }}
+                      style={{ backgroundColor: swatchColor, color: swatchColor }}
                     />
                   )}
                   <span className={cn('truncate', row.active && 'font-medium text-foreground')}>
                     {displayLabel}
                   </span>
                 </span>
-                <span className="shrink-0 font-medium text-foreground tabular-nums">
+                <span className="shrink-0 text-right font-semibold text-foreground tabular-nums">
                   {displayValue}
                 </span>
               </div>
@@ -395,6 +426,90 @@ export function ChartLegend({
   )
 }
 
+interface EntranceTarget {
+  svg: SVGSVGElement
+  left: number
+  bottom: number
+}
+
+function playEntrance({ svg, left, bottom }: EntranceTarget) {
+  svg.parentElement?.classList.add(styles.enter)
+  for (const group of svg.querySelectorAll('.ts-chart__bar')) {
+    const horizontal = group.classList.contains('ts-chart__bar-x')
+    const origin = horizontal ? `${left}px 0px` : `0px ${bottom}px`
+    const bounds = svg.getBoundingClientRect()
+    const axis = horizontal ? bounds.top : bounds.left
+    const length = horizontal ? bounds.height : bounds.width
+    const shapes = Array.from(group.querySelectorAll('path, rect'))
+    const delays = shapes.map((shape, index) => {
+      // Stack segments sharing a category must grow from the same axis together.
+      const box = shape.getBoundingClientRect()
+      const position = horizontal ? box.top : box.left
+      return length ? (220 * (position - axis)) / length : index * 36
+    })
+    shapes.forEach((shape, index) => {
+      shape.animate?.(
+        [
+          { transformOrigin: origin, transform: horizontal ? 'scaleX(0)' : 'scaleY(0)' },
+          { transformOrigin: origin, transform: 'scale(1)' },
+        ],
+        {
+          duration: 720,
+          delay: delays[index],
+          easing: 'cubic-bezier(0.22, 0.75, 0.25, 1)',
+          fill: 'backwards',
+        },
+      )
+    })
+  }
+  svg.querySelectorAll('.ts-chart__dot circle').forEach((dot, index) => {
+    dot.animate?.([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], {
+      duration: 620,
+      delay: Math.min(index * 48, 320),
+      easing: 'cubic-bezier(0.32, 1.65, 0.48, 1)',
+      fill: 'backwards',
+    })
+  })
+  svg.querySelectorAll('.ts-chart__rect rect').forEach((cell, index) => {
+    cell.animate?.(
+      [
+        { opacity: 0, transform: 'scale(0.9)' },
+        { opacity: 1, transform: 'scale(1)' },
+      ],
+      {
+        duration: 540,
+        delay: Math.min(index * 22, 320),
+        easing: 'cubic-bezier(0.22, 0.75, 0.25, 1)',
+        fill: 'backwards',
+      },
+    )
+  })
+  svg.querySelectorAll('.ts-chart__link path').forEach((linkPath, index) => {
+    linkPath.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 640,
+      delay: Math.min(80 + index * 32, 340),
+      easing: 'cubic-bezier(0.22, 0.75, 0.25, 1)',
+      fill: 'backwards',
+    })
+  })
+}
+
+function slideCrosshair(svg: SVGSVGElement, deltaX: number) {
+  const rule = svg.querySelector('.ts-chart__crosshair-rule--x')
+  if (!rule || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return
+  }
+
+  // Retarget from the current visual position during rapid pointer movement.
+  const remaining = Number.parseFloat(getComputedStyle(rule).translate) || 0
+  const frames = [{ translate: `${deltaX + remaining}px` }, { translate: '0px' }]
+  const timing = { duration: 150, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+  rule.animate?.(frames, timing)
+  for (const dot of svg.querySelectorAll('.ts-chart__focus-layer[visibility="visible"] circle')) {
+    dot.animate?.(frames, timing)
+  }
+}
+
 export interface TanStackChartProps<
   TDatum = unknown,
   TXValue extends ChartValue = ChartValue,
@@ -417,15 +532,69 @@ export function TanStackChart<
   hideTooltipLabel = false,
   formatTooltipValue,
   renderTooltipBody,
+  onRender,
+  onFocusChange,
   ...props
 }: TanStackChartProps<TDatum, TXValue, TYValue>) {
   const chartContext = useContext(ChartContext)
 
+  const target = useRef<EntranceTarget | null>(null)
+  const previousX = useRef<number | undefined>(undefined)
+  const animated = Boolean(props.definition.svgAnimation)
+  useLayoutEffect(() => {
+    const svg = target.current?.svg
+    if (!animated || !svg || typeof IntersectionObserver === 'undefined') {
+      return
+    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (reduced.matches) {
+      return
+    }
+    // Keep the first paint from flashing the completed chart before observation.
+    const surface = svg.parentElement
+    surface?.classList.add(styles.pending)
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect()
+        surface?.classList.remove(styles.pending)
+        if (target.current && !reduced.matches) {
+          playEntrance(target.current)
+        }
+      }
+    })
+    observer.observe(svg)
+    return () => {
+      observer.disconnect()
+      surface?.classList.remove(styles.pending, styles.enter)
+    }
+  }, [animated])
+
   return (
     <TanStackTooltipChart
+      onFocusChange={(point) => {
+        const svg = target.current?.svg
+        const marks = svg?.querySelector('.ts-chart__marks')
+        const fromX = previousX.current
+        previousX.current = point?.x
+        if (svg && point && fromX !== undefined && point.x !== fromX) {
+          slideCrosshair(svg, fromX - point.x)
+        }
+        marks?.querySelector('[data-chart-active]')?.removeAttribute('data-chart-active')
+        if (point && marks) {
+          marks
+            .querySelector(`[data-ts-key="${CSS.escape(point.key)}"]`)
+            ?.setAttribute('data-chart-active', '')
+        }
+        onFocusChange?.(point)
+      }}
+      onRender={(context) => {
+        const { x, y, height } = context.scene.chart
+        target.current = { svg: context.svg, left: x, bottom: y + height }
+        onRender?.(context)
+      }}
       initialWidth={initialWidth}
       idPrefix={idPrefix ?? chartContext?.chartId}
-      className={cn('block w-full min-w-0', className)}
+      className={cn('block w-full min-w-0', styles.chart, className)}
       renderTooltipBody={
         renderTooltipBody ??
         ((context) => (

@@ -11,7 +11,7 @@ Use components from `@/shared/ui`.
 Часто используемые:
 
 - **Buttons & inputs**: `button`, `copy-button`, `toggle`, `toggle-group`,
-  `input`, `password-input`, `input-group`, `textarea`, `checkbox`,
+  `input`, `number-field`, `tags-input`, `password-input`, `input-group`, `textarea`, `checkbox`,
   `radio-group`, `switch`, `slider`, `file-dropzone`
 - **Pickers**: `select`, `combobox`, `date-picker`, `date-range-picker`,
   `calendar`
@@ -19,10 +19,10 @@ Use components from `@/shared/ui`.
   `command-palette`, `popover`, `dropdown-menu`, `context-menu`, `preview-card`, `tooltip`
 - **Layout**: `card`, `tabs`, `accordion`, `collapsible`, `separator`,
   `scroll-area`, `container`, `sidebar`
-- **Feedback**: `badge`, `spinner`, `skeleton`, `progress`, `meter`, `empty-state`,
+- **Feedback**: `badge`, `status-badge`, `kbd`, `spinner`, `skeleton`, `progress`, `meter`, `empty-state`,
   `page-state`, `toast` (Base UI `Toast` + `Toaster`)
 - **Surfaces**: `gradient-surface` (WebGL glass/grain shader presets + CSS fallback)
-- **Data**: `DataGrid`, `chart` (`@tanstack/charts` + shadcn `ChartContainer` / `ChartLegend` / `ChartTooltipContent` / `TanStackChart`), `table`, `pagination`, `cells/TruncatedCell`
+- **Data**: `DataGrid`, `crud` (`CrudResource` + `ZodForm` — Zod v4 schema-driven CRUD & forms), `chart` (`@tanstack/charts` + shadcn `ChartContainer` / `ChartLegend` / `ChartTooltipContent` / `TanStackChart`), `table`, `pagination`, `cells/TruncatedCell`
 - **Navigation**: `breadcrumb` (shadcn Base UI, composed with TanStack Router links)
 - **Branding**: `Logo`, `Picture`, `Typography`, `avatar`
 

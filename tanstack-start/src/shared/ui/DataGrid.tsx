@@ -606,7 +606,7 @@ export function DataGrid<T extends RowData>(props: DataGridProps<T>) {
       />
 
       <div
-        className="relative grid min-h-[200px] overflow-hidden rounded-xl border border-border bg-card/95 text-card-foreground shadow-sm"
+        className="relative isolate grid min-h-[200px] overflow-hidden rounded-xl border border-border bg-card/95 text-card-foreground shadow-sm"
         aria-busy={Boolean(isLoading || isFetching)}
       >
         {isFetching && !showSkeleton && (

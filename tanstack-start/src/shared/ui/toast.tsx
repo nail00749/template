@@ -1,10 +1,13 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Toast } from '@base-ui/react/toast'
 import {
+  CheckIcon,
   CircleCheckIcon,
+  CopyIcon,
   InfoIcon,
   Loader2Icon,
   OctagonXIcon,
+  SparklesIcon,
   TriangleAlertIcon,
   XIcon,
 } from 'lucide-react'
@@ -22,34 +25,99 @@ export type ToastPosition =
   | 'bottom-left'
   | 'bottom-center'
 
+export interface ToastAction {
+  label: string
+  onClick: () => void
+}
+
 export interface ToastOptions {
   id?: string
   description?: ReactNode
   duration?: number
-  action?: {
-    label: string
-    onClick: () => void
-  }
+  /** Compact status pill displayed next to the title (e.g. "HTTP 503", "88%", "v2.4") */
+  badge?: string
+  /** Secondary metadata shown in the header (defaults to local HH:MM timestamp) */
+  meta?: string
+  /** Monospace technical details / trace ID with one-click copy */
+  details?: string
+  /** Show local HH:MM timestamp when `meta` is omitted (default: true) */
+  showTimestamp?: boolean
+  action?: ToastAction
+  secondaryAction?: ToastAction
   onClose?: () => void
 }
 
+export type ToastPromiseResult =
+  | ReactNode
+  | {
+      title: ReactNode
+      description?: ReactNode
+      badge?: string
+      details?: string
+    }
+
 export interface ToastPromiseOptions<T> {
-  loading: ReactNode
-  success: ReactNode | ((value: T) => ReactNode)
-  error: ReactNode | ((error: unknown) => ReactNode)
+  loading: ReactNode | { title: ReactNode; description?: ReactNode; badge?: string }
+  success: ToastPromiseResult | ((value: T) => ToastPromiseResult)
+  error: ToastPromiseResult | ((error: unknown) => ToastPromiseResult)
+}
+
+interface ToastRichData {
+  badge?: string
+  meta?: string
+  details?: string
+  secondaryAction?: ToastAction
+  durationMs?: number
+}
+
+const DEFAULT_TIMEOUT_MS = 5000
+
+function formatNowTime(): string {
+  try {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  } catch {
+    return ''
+  }
 }
 
 export const toastManager = Toast.createToastManager()
 
+function resolveToastTimeout(type: ToastType, duration?: number): number | undefined {
+  if (duration !== undefined) {
+    return duration
+  }
+  if (type === 'loading') {
+    return 0
+  }
+  return undefined
+}
+
+function buildRichData(type: ToastType, options?: ToastOptions): ToastRichData {
+  const showTimestamp = options?.showTimestamp ?? true
+  const resolvedMeta = options?.meta ?? (showTimestamp ? formatNowTime() : undefined)
+  const resolvedDuration = resolveToastTimeout(type, options?.duration)
+
+  return {
+    badge: options?.badge,
+    meta: resolvedMeta,
+    details: options?.details,
+    secondaryAction: options?.secondaryAction,
+    durationMs: resolvedDuration,
+  }
+}
+
 function addToast(type: ToastType, title: ReactNode, options?: ToastOptions): string {
+  const data = buildRichData(type, options)
+
   return toastManager.add({
     id: options?.id,
     title,
     description: options?.description,
     type,
-    timeout: options?.duration ?? (type === 'loading' ? 0 : undefined),
+    timeout: data.durationMs,
     priority: type === 'error' ? 'high' : 'low',
     onClose: options?.onClose,
+    data,
     actionProps: options?.action
       ? {
           children: options.action.label,
@@ -57,6 +125,30 @@ function addToast(type: ToastType, title: ReactNode, options?: ToastOptions): st
         }
       : undefined,
   })
+}
+
+function normalizePromiseResult(result: ToastPromiseResult, type: ToastType) {
+  if (result && typeof result === 'object' && 'title' in result) {
+    return {
+      title: result.title,
+      description: result.description,
+      type,
+      timeout: undefined,
+      priority: type === 'error' ? ('high' as const) : ('low' as const),
+      data: buildRichData(type, {
+        badge: result.badge,
+        details: result.details,
+      }),
+    }
+  }
+
+  return {
+    title: result,
+    type,
+    timeout: undefined,
+    priority: type === 'error' ? ('high' as const) : ('low' as const),
+    data: buildRichData(type),
+  }
 }
 
 export interface ToastApi {
@@ -82,17 +174,34 @@ export const toast: ToastApi = Object.assign(
       toastManager.close(id)
     },
     promise: <T,>(promise: Promise<T>, options: ToastPromiseOptions<T>): Promise<T> => {
+      const loadingCfg =
+        options.loading && typeof options.loading === 'object' && 'title' in options.loading
+          ? {
+              title: options.loading.title,
+              description: options.loading.description,
+              type: 'loading' as const,
+              timeout: 0,
+              data: buildRichData('loading', { badge: options.loading.badge }),
+            }
+          : {
+              title: options.loading,
+              type: 'loading' as const,
+              timeout: 0,
+              data: buildRichData('loading'),
+            }
+
       return toastManager.promise(promise, {
-        loading: { title: options.loading, type: 'loading', timeout: 0 },
-        success: (value) => ({
-          title: typeof options.success === 'function' ? options.success(value) : options.success,
-          type: 'success',
-        }),
-        error: (err: unknown) => ({
-          title: typeof options.error === 'function' ? options.error(err) : options.error,
-          type: 'error',
-          priority: 'high',
-        }),
+        loading: loadingCfg,
+        success: (value) =>
+          normalizePromiseResult(
+            typeof options.success === 'function' ? options.success(value) : options.success,
+            'success',
+          ),
+        error: (err: unknown) =>
+          normalizePromiseResult(
+            typeof options.error === 'function' ? options.error(err) : options.error,
+            'error',
+          ),
       })
     },
   },
@@ -107,35 +216,139 @@ const POSITION_CLASS: Record<ToastPosition, string> = {
   'bottom-center': styles.bottomCenter,
 }
 
-function getToastIcon(type?: string) {
+interface ToastVisualTheme {
+  surface: string
+  glow: string
+  iconWrap: string
+  badge: string
+  progress: string
+  action: string
+  icon: ReactNode
+}
+
+function getToastTheme(type?: string): ToastVisualTheme {
   switch (type) {
     case 'success':
-      return <CircleCheckIcon className="size-4 shrink-0" />
+      return {
+        surface: 'border-emerald-500/30 bg-popover/95 text-popover-foreground',
+        glow: 'from-emerald-500/12 via-emerald-500/4 to-transparent',
+        iconWrap: 'border-emerald-500/25 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
+        badge: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+        progress: 'bg-emerald-500/80',
+        action:
+          'bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400',
+        icon: <CircleCheckIcon className="size-4" />,
+      }
     case 'error':
-      return <OctagonXIcon className="size-4 shrink-0 text-destructive-foreground" />
+      return {
+        surface: 'border-destructive/35 bg-popover/95 text-popover-foreground',
+        glow: 'from-destructive/14 via-destructive/5 to-transparent',
+        iconWrap: 'border-destructive/25 bg-destructive/12 text-destructive',
+        badge: 'border-destructive/30 bg-destructive/12 text-destructive',
+        progress: 'bg-destructive/85',
+        action: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+        icon: <OctagonXIcon className="size-4" />,
+      }
     case 'warning':
-      return <TriangleAlertIcon className="size-4 shrink-0 text-amber-500" />
+      return {
+        surface: 'border-amber-500/35 bg-popover/95 text-popover-foreground',
+        glow: 'from-amber-500/14 via-amber-500/4 to-transparent',
+        iconWrap: 'border-amber-500/25 bg-amber-500/12 text-amber-600 dark:text-amber-400',
+        badge: 'border-amber-500/25 bg-amber-500/12 text-amber-700 dark:text-amber-300',
+        progress: 'bg-amber-500/80',
+        action:
+          'bg-amber-500 text-amber-950 hover:bg-amber-400 dark:bg-amber-400 dark:hover:bg-amber-300',
+        icon: <TriangleAlertIcon className="size-4" />,
+      }
     case 'info':
-      return <InfoIcon className="size-4 shrink-0 text-muted-foreground" />
+      return {
+        surface: 'border-blue-500/30 bg-popover/95 text-popover-foreground',
+        glow: 'from-blue-500/12 via-blue-500/4 to-transparent',
+        iconWrap: 'border-blue-500/25 bg-blue-500/12 text-blue-600 dark:text-blue-400',
+        badge: 'border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-300',
+        progress: 'bg-blue-500/80',
+        action: 'bg-primary text-primary-foreground hover:bg-primary/90',
+        icon: <InfoIcon className="size-4" />,
+      }
     case 'loading':
-      return <Loader2Icon className="size-4 shrink-0 animate-spin text-muted-foreground" />
+      return {
+        surface: 'border-border bg-popover/95 text-popover-foreground',
+        glow: 'from-primary/10 via-primary/3 to-transparent',
+        iconWrap: 'border-border bg-muted/80 text-foreground',
+        badge: 'border-border bg-muted text-muted-foreground',
+        progress: 'bg-primary/70',
+        action: 'bg-primary text-primary-foreground hover:bg-primary/90',
+        icon: <Loader2Icon className="size-4 animate-spin" />,
+      }
     default:
-      return null
+      return {
+        surface: 'border-border bg-popover/95 text-popover-foreground',
+        glow: 'from-foreground/6 via-transparent to-transparent',
+        iconWrap: 'border-border bg-muted/70 text-foreground',
+        badge: 'border-border bg-muted text-muted-foreground',
+        progress: 'bg-foreground/40',
+        action: 'bg-primary text-primary-foreground hover:bg-primary/90',
+        icon: <SparklesIcon className="size-4" />,
+      }
   }
 }
 
-function getToastSurfaceClass(type?: string): string {
-  switch (type) {
-    case 'error':
-      return 'border-destructive bg-destructive text-destructive-foreground'
-    case 'success':
-      return 'border-success bg-success text-white'
-    default:
-      return 'border-border bg-popover text-popover-foreground'
+function CopyDetailsButton({ details }: { details: string }) {
+  const content = useIntlayer('shared-ui-toast')
+  const [copied, setCopied] = useState(false)
+  const timerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current)
+      }
+    }
+  }, [])
+
+  const handleCopy = async () => {
+    try {
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+        return
+      }
+      await navigator.clipboard.writeText(details)
+      setCopied(true)
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current)
+      }
+      timerRef.current = window.setTimeout(() => {
+        setCopied(false)
+        timerRef.current = null
+      }, 1800)
+    } catch {
+      setCopied(false)
+    }
   }
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      aria-label={copied ? content.copiedDetails.value : content.copyDetails.value}
+      title={copied ? content.copiedDetails.value : content.copyDetails.value}
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      {copied ? (
+        <CheckIcon className="size-3.5 text-emerald-500" />
+      ) : (
+        <CopyIcon className="size-3.5" />
+      )}
+    </button>
+  )
 }
 
-function ToastList({ position }: { position: ToastPosition }) {
+function ToastList({
+  position,
+  defaultTimeout,
+}: {
+  position: ToastPosition
+  defaultTimeout: number
+}) {
   const { toasts } = Toast.useToastManager()
   const content = useIntlayer('shared-ui-toast')
   const isTop = position.startsWith('top')
@@ -146,8 +359,11 @@ function ToastList({ position }: { position: ToastPosition }) {
   return (
     <>
       {toasts.map((item) => {
-        const icon = getToastIcon(item.type)
-        const isSemanticFill = item.type === 'error' || item.type === 'success'
+        const theme = getToastTheme(item.type)
+        const rich = (item.data as ToastRichData | undefined) ?? {}
+        const durationMs = rich.durationMs ?? item.timeout ?? defaultTimeout
+        const showProgress = item.type !== 'loading' && durationMs > 0
+        const hasActions = Boolean(item.actionProps || rich.secondaryAction)
 
         return (
           <Toast.Root
@@ -159,52 +375,121 @@ function ToastList({ position }: { position: ToastPosition }) {
             className={cn(
               styles.toast,
               isTop ? styles.topToast : styles.bottomToast,
-              'rounded-lg border px-3.5 py-3 shadow-lg',
-              getToastSurfaceClass(item.type),
+              'relative overflow-hidden rounded-xl border p-3.5 shadow-xl shadow-black/10 backdrop-blur-md dark:shadow-black/40',
+              theme.surface,
             )}
           >
-            <Toast.Content className={cn(styles.content, 'flex items-start gap-2.5')}>
-              {icon ? <span className="mt-0.5 flex shrink-0">{icon}</span> : null}
+            {/* Subtle top-left semantic glow */}
+            <div
+              aria-hidden="true"
+              className={cn(
+                'pointer-events-none absolute inset-0 bg-gradient-to-br opacity-90',
+                theme.glow,
+              )}
+            />
 
-              <div className="min-w-0 flex-1 space-y-0.5">
-                {item.title ? (
-                  <Toast.Title className="text-sm font-medium leading-snug">
-                    {item.title}
-                  </Toast.Title>
-                ) : null}
+            <Toast.Content className={cn(styles.content, 'relative flex items-start gap-3')}>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border',
+                  theme.iconWrap,
+                )}
+              >
+                {theme.icon}
+              </span>
+
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    {item.title ? (
+                      <Toast.Title className="text-sm font-semibold leading-snug tracking-tight">
+                        {item.title}
+                      </Toast.Title>
+                    ) : null}
+
+                    {rich.badge ? (
+                      <span
+                        className={cn(
+                          'inline-flex items-center rounded-full border px-1.5 py-0.25 font-mono text-[10px] font-medium leading-4',
+                          theme.badge,
+                        )}
+                      >
+                        {rich.badge}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    {rich.meta ? (
+                      <span className="text-[11px] tabular-nums text-muted-foreground/80">
+                        {rich.meta}
+                      </span>
+                    ) : null}
+
+                    <Toast.Close
+                      aria-label={content.closeLabel.value}
+                      className="-mr-1 -mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/75 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
+                    >
+                      <XIcon className="size-3.5" />
+                    </Toast.Close>
+                  </div>
+                </div>
+
                 {item.description ? (
-                  <Toast.Description
-                    className={cn(
-                      'text-xs leading-relaxed',
-                      isSemanticFill ? 'opacity-90' : 'text-muted-foreground',
-                    )}
-                  >
+                  <Toast.Description className="text-xs leading-relaxed text-muted-foreground">
                     {item.description}
                   </Toast.Description>
                 ) : null}
+
+                {rich.details ? (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/50 px-2.5 py-1.5">
+                    <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground/85">
+                      {rich.details}
+                    </code>
+                    <CopyDetailsButton details={rich.details} />
+                  </div>
+                ) : null}
+
+                {hasActions ? (
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    {item.actionProps ? (
+                      <Toast.Action
+                        className={cn(
+                          'inline-flex h-7 items-center justify-center rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+                          theme.action,
+                        )}
+                      />
+                    ) : null}
+
+                    {rich.secondaryAction ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          rich.secondaryAction?.onClick()
+                          toastManager.close(item.id)
+                        }}
+                        className="inline-flex h-7 items-center justify-center rounded-md border border-border bg-background/60 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2"
+                      >
+                        {rich.secondaryAction.label}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
-
-              {item.actionProps ? (
-                <Toast.Action
-                  className={cn(
-                    'shrink-0 rounded-md px-2 py-1 text-xs font-medium transition-opacity hover:opacity-85',
-                    isSemanticFill
-                      ? 'bg-white/15 text-current'
-                      : 'bg-primary text-primary-foreground',
-                  )}
-                />
-              ) : null}
-
-              <Toast.Close
-                aria-label={content.closeLabel.value}
-                className={cn(
-                  '-mr-1 -mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2',
-                  isSemanticFill ? 'text-current' : 'text-muted-foreground',
-                )}
-              >
-                <XIcon className="size-3.5" />
-              </Toast.Close>
             </Toast.Content>
+
+            {showProgress ? (
+              <div
+                aria-hidden="true"
+                className={styles.progressTrack}
+              >
+                <div
+                  className={cn(styles.progressBar, theme.progress)}
+                  style={{ '--toast-duration': `${durationMs}ms` } as CSSProperties}
+                />
+              </div>
+            ) : null}
           </Toast.Root>
         )
       })}
@@ -218,7 +503,11 @@ export interface ToasterProps {
   timeout?: number
 }
 
-export function Toaster({ position = 'top-right', limit = 4, timeout = 4500 }: ToasterProps) {
+export function Toaster({
+  position = 'top-right',
+  limit = 4,
+  timeout = DEFAULT_TIMEOUT_MS,
+}: ToasterProps) {
   const content = useIntlayer('shared-ui-toast')
 
   return (
@@ -233,7 +522,10 @@ export function Toaster({ position = 'top-right', limit = 4, timeout = 4500 }: T
           data-slot="toast-viewport"
           className={cn(styles.viewport, POSITION_CLASS[position])}
         >
-          <ToastList position={position} />
+          <ToastList
+            position={position}
+            defaultTimeout={timeout}
+          />
         </Toast.Viewport>
       </Toast.Portal>
     </Toast.Provider>

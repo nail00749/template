@@ -1,0 +1,47 @@
+import { t, type Dictionary } from 'intlayer'
+
+export default {
+  key: 'shared-ui-crud',
+  content: {
+    create: t({ ru: 'Создать', en: 'Create' }),
+    edit: t({ ru: 'Редактировать', en: 'Edit' }),
+    details: t({ ru: 'Подробнее', en: 'Details' }),
+    delete: t({ ru: 'Удалить', en: 'Delete' }),
+    deleteSelected: t({ ru: 'Удалить выбранные', en: 'Delete selected' }),
+    save: t({ ru: 'Сохранить', en: 'Save' }),
+    cancel: t({ ru: 'Отмена', en: 'Cancel' }),
+    actions: t({ ru: 'Действия', en: 'Actions' }),
+    createTitle: t({ ru: 'Новая запись', en: 'Create record' }),
+    editTitle: t({ ru: 'Редактирование записи', en: 'Edit record' }),
+    detailsTitle: t({ ru: 'Детали записи', en: 'Record details' }),
+    deleteTitle: t({ ru: 'Удалить запись?', en: 'Delete record?' }),
+    deleteDescription: t({
+      ru: 'Это действие нельзя отменить. Запись будет удалена.',
+      en: 'This action cannot be undone. The record will be permanently removed.',
+    }),
+    createdToast: t({ ru: 'Запись создана', en: 'Record created' }),
+    updatedToast: t({ ru: 'Изменения сохранены', en: 'Changes saved' }),
+    deletedToast: t({ ru: 'Запись удалена', en: 'Record deleted' }),
+    yes: t({ ru: 'Да', en: 'Yes' }),
+    no: t({ ru: 'Нет', en: 'No' }),
+    selectPlaceholder: t({ ru: 'Выберите значение', en: 'Select value' }),
+    addItem: t({ ru: 'Добавить элемент', en: 'Add item' }),
+    addPair: t({ ru: 'Добавить пару', en: 'Add pair' }),
+    keyPlaceholder: t({ ru: 'Ключ', en: 'Key' }),
+    valuePlaceholder: t({ ru: 'Значение', en: 'Value' }),
+    removeItem: t({ ru: 'Удалить элемент', en: 'Remove item' }),
+    searchRelation: t({ ru: 'Поиск…', en: 'Search…' }),
+    emptyRelation: t({ ru: 'Ничего не найдено', en: 'No matches found' }),
+    emptyList: t({ ru: 'Список пуст', en: 'No items yet' }),
+    variantLabel: t({ ru: 'Тип', en: 'Type' }),
+    lockedRowPrefix: t({ ru: 'Редактирует', en: 'Editing' }),
+    lockedBannerTitle: t({
+      ru: 'Запись занята другим пользователем',
+      en: 'Record is locked by another user',
+    }),
+    lockedBannerHint: t({
+      ru: 'Форма открыта в режиме только для чтения и разблокируется автоматически после освобождения.',
+      en: 'The form is in read-only mode and will unlock automatically once released.',
+    }),
+  },
+} satisfies Dictionary

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { TemplateListItemResponse } from '@/shared/api/admin'
+import { TruncatedCell } from '@/shared/ui/cells/TruncatedCell'
 import { TemplateRowActions } from './template-row-actions'
 import { formatTemplateCreatedAt } from './utils'
 import type { DataGridColumnDef } from '@/shared/ui/DataGrid'
@@ -32,9 +33,9 @@ export const createTemplatesColumns = ({
         <Link
           to="/templates/$templateId"
           params={{ templateId: row.original.id }}
-          className="font-medium hover:underline"
+          className="block min-w-0 font-medium hover:underline"
         >
-          {row.original.name}
+          <TruncatedCell value={row.original.name} />
         </Link>
       ),
     },
@@ -49,7 +50,12 @@ export const createTemplatesColumns = ({
       accessorFn: (template) => template.created_at,
       header: labels.createdAt,
       enableSorting: false,
-      cell: ({ row }) => formatTemplateCreatedAt(row.original.created_at, locale),
+      cell: ({ row }) => (
+        <TruncatedCell
+          value={formatTemplateCreatedAt(row.original.created_at, locale)}
+          className="tabular-nums"
+        />
+      ),
     },
     {
       id: 'actions',

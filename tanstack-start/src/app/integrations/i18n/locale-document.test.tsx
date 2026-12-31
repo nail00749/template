@@ -14,6 +14,15 @@ const router = vi.hoisted(() => ({
 
 const setRequestLocaleMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 
+vi.mock('@/shared/config/env', () => ({
+  env: {
+    VITE_API_BASE_URL: 'http://localhost:8002',
+    VITE_AUTH_HEADER: 'session',
+    VITE_RECORD_LOCK_WS_URL: undefined,
+    NODE_ENV: 'development',
+  },
+}))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useRouter: () => router,

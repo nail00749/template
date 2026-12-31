@@ -26,6 +26,51 @@ const sampleRows = [
 ]
 
 describe('shadcn + TanStack Charts primitives', () => {
+  it('starts staggered bars when the chart becomes visible and stops observing', () => {
+    const observe = vi.fn()
+    const disconnect = vi.fn()
+    let reveal: (() => void) | undefined
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          reveal = () => callback([{ isIntersecting: true }])
+        }
+        observe = observe
+        disconnect = disconnect
+      },
+    )
+    try {
+      const definition = defineChart({
+        marks: [barY(sampleRows, { x: 'month', y: 'count' })],
+        scales: { x: { scale: scaleBand }, y: { scale: scaleLinear } },
+        svgAnimation: true,
+      })
+      const { unmount } = render(
+        <TanStackChart
+          definition={definition}
+          ariaLabel="Bars"
+        />,
+      )
+      const chart = screen.getByRole('img', { name: 'Bars' })
+      expect(observe).toHaveBeenCalledWith(chart)
+      const bars = chart.querySelectorAll('.ts-chart__bar-y rect')
+      expect(bars).toHaveLength(3)
+      const animate = vi.fn()
+      for (const bar of bars) {
+        Object.defineProperty(bar, 'animate', { value: animate })
+      }
+      expect(animate).not.toHaveBeenCalled()
+      reveal?.()
+      expect(animate).toHaveBeenCalledTimes(3)
+      expect(animate.mock.calls[1][1].delay).toBeGreaterThan(animate.mock.calls[0][1].delay)
+      expect(disconnect).toHaveBeenCalled()
+      unmount()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('renders a typed TanStack Chart inside ChartContainer with scoped color variables', () => {
     const definition = defineChart({
       marks: [
