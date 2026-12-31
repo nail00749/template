@@ -217,6 +217,99 @@ export async function createProject(options: ScaffoldProjectOptions): Promise<vo
     if (!completed) await rm(root, { recursive: true, force: true })
   }
 }
+
+export interface AdoptProjectOptions {
+  projectDirectory: string
+  checkoutDirectory: string
+  featureIds: string[]
+  source: { repository: string; ref: string }
+  force?: boolean
+}
+
+export interface AdoptResult {
+  templateId: string
+  revision: string
+  groups: string[]
+  trackedFiles: number
+  matchingFiles: number
+  modifiedFiles: number
+  missingFiles: number
+}
+
+export async function adoptProject(options: AdoptProjectOptions): Promise<AdoptResult> {
+  const checkout = resolve(options.checkoutDirectory)
+  const root = resolve(options.projectDirectory)
+  const rootStat = await lstat(root).catch(() => null)
+  if (!rootStat || !rootStat.isDirectory() || rootStat.isSymbolicLink()) {
+    throw new Error(`Project directory does not exist: ${root}`)
+  }
+
+  const existingProjectConfig = await lstat(join(root, '.template/project.json')).catch(() => null)
+  if (existingProjectConfig && !options.force) {
+    throw new Error('Project is already adopted (.template/project.json exists). Pass --force to re-adopt.')
+  }
+
+  const rendered = await render(checkout, options.featureIds, options.source)
+  const project: ProjectConfig = {
+    schemaVersion: 1,
+    template: {
+      id: rendered.manifest.id,
+      repository: options.source.repository,
+      ref: options.source.ref,
+      manifest: MANIFEST_PATH,
+    },
+    features: [...options.featureIds],
+    parameters: {},
+  }
+  parseProject(project)
+  const lock = freshLock(project)
+
+  for (const [id, definition] of Object.entries(rendered.manifest.groups)) {
+    if (definition.update === 'merge') {
+      lock.groups[id] = {
+        revision: rendered.revision,
+        manifestHash: rendered.manifestHash,
+        definition,
+      }
+    }
+  }
+
+  let trackedFiles = 0
+  let matchingFiles = 0
+  let modifiedFiles = 0
+  let missingFiles = 0
+
+  for (const [path, file] of rendered.files) {
+    if (!file.group || !lock.groups[file.group]) continue
+    const digest = hash(file.content)
+    lock.files[path] = { group: file.group, hash: digest, origin: file.origin, mode: file.mode }
+    await writeObject(root, digest, file.content)
+    trackedFiles += 1
+
+    const local = await readWorkingFile(root, path)
+    if (!local) {
+      missingFiles += 1
+    } else if (hash(local.content) === digest && local.mode === file.mode) {
+      matchingFiles += 1
+    } else {
+      modifiedFiles += 1
+    }
+  }
+
+  await mkdir(join(root, '.template'), { recursive: true })
+  await writeFile(join(root, '.template/project.json'), json(project))
+  await writeFile(join(root, '.template/lock.json'), json(lock))
+
+  return {
+    templateId: rendered.manifest.id,
+    revision: rendered.revision,
+    groups: Object.keys(lock.groups),
+    trackedFiles,
+    matchingFiles,
+    modifiedFiles,
+    missingFiles,
+  }
+}
 export interface StatusChange {
   path: string
   group: string

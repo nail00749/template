@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/shared/ui/toast'
 import { authKeys } from '@/entities/session'
 import { isAbortError, isApiError } from '@/shared/api/errors'
 import { getRetryDelay, shouldRetryQuery } from './query-retry'

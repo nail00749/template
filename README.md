@@ -64,6 +64,7 @@ bun run gvozdla -- status --project ./my-app
 bun run gvozdla -- status --project ./my-app --remote --json
 bun run gvozdla -- update --project ./my-app --only ui,tooling --dry-run
 bun run gvozdla -- update --project ./my-app --only ui,tooling
+bun run gvozdla -- adopt --project ./existing-app --repo https://github.com/nail00749/template.git --ref main
 ```
 
 Alternatively, run `bun /absolute/path/to/template/scaffold/gvozdla/cli.ts status` from the
@@ -90,9 +91,11 @@ structured JSON ownership and automatic migrations are future work.
 
 ## Feature overlays
 
-The first available feature is `keycloak-auth`. It adds a backend-owned OIDC login flow with a
-validated return-to path for protected routes. Its backend contract and production requirements
-are written into `.docs/auth.md` in the generated project.
+Available feature overlays in `scaffold/features/`:
+
+- `keycloak-auth` — backend-owned OIDC login flow with a validated return-to path for protected routes (`.docs/auth.md`).
+- `gradient-studio` — interactive WebGL glass/grain gradient studio route (`/gradients`), 10 editorial presets, PNG poster export and AI prompt generator (`.docs/gradient-studio.md`).
+- `mock-api` — isomorphic in-memory mock API inside `src/shared/api/client.ts` so a scaffolded project runs immediately without a backend (`.docs/mock-api.md`).
 
 ## Legacy scaffold compatibility
 

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckIcon, CopyIcon } from 'lucide-react'
+import { CopyIcon } from 'lucide-react'
 import { useIntlayer } from 'react-intlayer'
-import { toast } from 'sonner'
+import { toast } from './toast'
 
 import { cn } from '@/shared/lib/utils'
 import { Button, type ButtonProps } from '@/shared/ui/button'
+import { MorphWidth } from '@/shared/ui/morph-size'
+import styles from './copy-button.module.css'
 
 export interface CopyButtonProps extends Omit<ButtonProps, 'onClick' | 'children'> {
   value: string
@@ -13,6 +15,15 @@ export interface CopyButtonProps extends Omit<ButtonProps, 'onClick' | 'children
   resetDelay?: number
   label?: string
 }
+
+const SPARK_CLASSES = [
+  styles.spark1,
+  styles.spark2,
+  styles.spark3,
+  styles.spark4,
+  styles.spark5,
+  styles.spark6,
+] as const
 
 export function CopyButton({
   value,
@@ -28,6 +39,7 @@ export function CopyButton({
 }: CopyButtonProps) {
   const content = useIntlayer('shared-ui-copy-button')
   const [copied, setCopied] = useState(false)
+  const [burstKey, setBurstKey] = useState(0)
   const timerRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -47,6 +59,7 @@ export function CopyButton({
       }
 
       setCopied(true)
+      setBurstKey((prev) => prev + 1)
       if (showToast) {
         toast.success(copiedMessage ?? content.copied.value)
       }
@@ -73,28 +86,55 @@ export function CopyButton({
       size={label ? (size === 'icon-sm' ? 'sm' : size) : size}
       aria-label={ariaLabel}
       title={ariaLabel}
+      data-copied={copied ? 'true' : undefined}
       onClick={() => void handleCopy()}
-      className={cn(className)}
+      className={cn(styles.button, copied && styles.copied, className)}
       {...props}
     >
+      {copied && (
+        <span
+          key={`shimmer-${burstKey}`}
+          aria-hidden="true"
+          className={styles.shimmer}
+        />
+      )}
+
       <span
         aria-hidden="true"
         className="relative flex size-4 items-center justify-center"
       >
-        <CopyIcon
+        {copied &&
+          SPARK_CLASSES.map((sparkClass, index) => (
+            <span
+              key={`spark-${burstKey}-${index}`}
+              className={cn(styles.spark, sparkClass)}
+            />
+          ))}
+
+        <CopyIcon className={cn('size-4', styles.copyIcon, copied && styles.copyIconHidden)} />
+
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
           className={cn(
-            'size-4 transition-[opacity,scale,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)]',
-            copied ? 'scale-[0.25] opacity-0 blur-[4px]' : 'scale-100 opacity-100 blur-0',
+            'size-4 text-emerald-600 dark:text-emerald-400',
+            styles.checkIcon,
+            copied ? styles.checkIconVisible : styles.checkIconHidden,
           )}
-        />
-        <CheckIcon
-          className={cn(
-            'absolute size-4 text-success transition-[opacity,scale,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)]',
-            copied ? 'scale-100 opacity-100 blur-0' : 'scale-[0.25] opacity-0 blur-[4px]',
-          )}
-        />
+        >
+          <path
+            key={`check-${burstKey}`}
+            d="M3.5 8.5L6.5 11.5L12.5 4.5"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={copied ? styles.checkPath : undefined}
+          />
+        </svg>
       </span>
-      {label && <span>{copied ? content.copied : label}</span>}
+
+      {label && <MorphWidth contentKey={copied}>{copied ? content.copied : label}</MorphWidth>}
     </Button>
   )
 }

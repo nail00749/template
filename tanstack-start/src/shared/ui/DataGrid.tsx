@@ -134,6 +134,8 @@ export function DataGrid<T extends RowData>(props: DataGridProps<T>) {
     onRowSelectionChange: onRowSelectionChangeProp,
     getRowId,
     bulkActions,
+    bulkActionsPosition = 'toolbar',
+    storageKey,
     renderSubRow,
     expanded: expandedProp,
     onExpandedChange: onExpandedChangeProp,
@@ -153,13 +155,42 @@ export function DataGrid<T extends RowData>(props: DataGridProps<T>) {
   })
   const [columnFiltersState, setColumnFiltersState] = useState<ColumnFiltersState>([])
   const [globalFilterState, setGlobalFilterState] = useState('')
-  const [columnVisibilityState, setColumnVisibilityState] = useState<ColumnVisibilityState>({})
+  const [columnVisibilityState, setColumnVisibilityState] = useState<ColumnVisibilityState>(() => {
+    if (!storageKey || typeof window === 'undefined') {
+      return {}
+    }
+    try {
+      const raw = window.localStorage.getItem(`datagrid:${storageKey}:visibility`)
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw)
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return parsed as ColumnVisibilityState
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+    return {}
+  })
   const [columnPinningState, setColumnPinningState] = useState<ColumnPinningState>(
     () => initialColumnPinning ?? EMPTY_PINNING_STATE,
   )
   const [rowSelectionState, setRowSelectionState] = useState<RowSelectionState>({})
   const [expandedState, setExpandedState] = useState<ExpandedState>({})
-  const [densityState, setDensityState] = useState<DataGridDensity>(defaultDensity)
+  const [densityState, setDensityState] = useState<DataGridDensity>(() => {
+    if (!storageKey || typeof window === 'undefined') {
+      return defaultDensity
+    }
+    try {
+      const raw = window.localStorage.getItem(`datagrid:${storageKey}:density`)
+      if (raw === 'compact' || raw === 'default' || raw === 'comfortable') {
+        return raw
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+    return defaultDensity
+  })
 
   const sorting = sortingProp ?? sortingState
   const pagination = paginationProp ?? paginationState
@@ -177,13 +208,20 @@ export function DataGrid<T extends RowData>(props: DataGridProps<T>) {
 
   const handleDensityChange = useCallback(
     (next: DataGridDensity) => {
+      if (storageKey && typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(`datagrid:${storageKey}:density`, next)
+        } catch {
+          // Ignore storage write errors
+        }
+      }
       if (onDensityChange) {
         onDensityChange(next)
         return
       }
       setDensityState(next)
     },
-    [onDensityChange],
+    [onDensityChange, storageKey],
   )
 
   const handleSortingChange = useCallback<OnChangeFn<SortingState>>(
@@ -241,13 +279,20 @@ export function DataGrid<T extends RowData>(props: DataGridProps<T>) {
   const handleColumnVisibilityChange = useCallback<OnChangeFn<ColumnVisibilityState>>(
     (updater) => {
       const next = typeof updater === 'function' ? updater(columnVisibility) : updater
+      if (storageKey && typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(`datagrid:${storageKey}:visibility`, JSON.stringify(next))
+        } catch {
+          // Ignore storage write errors
+        }
+      }
       if (onColumnVisibilityChangeProp) {
         onColumnVisibilityChangeProp(next)
         return
       }
       setColumnVisibilityState(next)
     },
-    [columnVisibility, onColumnVisibilityChangeProp],
+    [columnVisibility, onColumnVisibilityChangeProp, storageKey],
   )
 
   const handleColumnPinningChange = useCallback<OnChangeFn<ColumnPinningState>>(
@@ -555,12 +600,13 @@ export function DataGrid<T extends RowData>(props: DataGridProps<T>) {
         clientSide={clientSide}
         selectedRows={selectedRows}
         bulkActions={bulkActions}
+        bulkActionsPosition={bulkActionsPosition}
         onClearSelection={handleClearSelection}
         onResetFilters={handleResetFilters}
       />
 
       <div
-        className="relative grid min-h-[200px] overflow-hidden rounded-xl border border-border bg-card/95 text-card-foreground shadow-sm"
+        className="relative isolate grid min-h-[200px] overflow-hidden rounded-xl border border-border bg-card/95 text-card-foreground shadow-sm"
         aria-busy={Boolean(isLoading || isFetching)}
       >
         {isFetching && !showSkeleton && (
@@ -767,6 +813,31 @@ export function DataGrid<T extends RowData>(props: DataGridProps<T>) {
           pageSizeOptions={pageSizeOptions}
           showPageSizeSelect={showPageSizeSelect}
         />
+      )}
+
+      {bulkActionsPosition === 'floating' && selectedRows.length > 0 && (
+        <div
+          data-slot="data-grid-floating-bulk-bar"
+          role="region"
+          aria-label={content.selectedCount.value.replace('{{count}}', String(selectedRows.length))}
+          className="fixed bottom-5 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-3 rounded-xl border border-border bg-popover/95 px-4 py-2.5 text-sm text-popover-foreground shadow-xl backdrop-blur-md"
+        >
+          <span className="font-medium tabular-nums">
+            {content.selectedCount.value.replace('{{count}}', String(selectedRows.length))}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {bulkActions?.(selectedRows, handleClearSelection)}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleClearSelection}
+              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+            >
+              {content.clearSelection}
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   )

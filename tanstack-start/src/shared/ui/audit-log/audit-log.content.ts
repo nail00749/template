@@ -1,0 +1,31 @@
+import { t, type Dictionary } from 'intlayer'
+
+export default {
+  key: 'shared-ui-audit-log',
+  content: {
+    title: t({ ru: 'История изменений', en: 'Activity & Audit Log' }),
+    empty: t({ ru: 'Событий пока нет', en: 'No activity recorded yet' }),
+    showAll: t({ ru: 'Показать все события', en: 'Show all events' }),
+    showLess: t({ ru: 'Свернуть', en: 'Show less' }),
+    actionCreated: t({ ru: 'Создал(а) запись', en: 'Created record' }),
+    actionUpdated: t({ ru: 'Обновил(а) запись', en: 'Updated record' }),
+    actionDeleted: t({ ru: 'Удалил(а) запись', en: 'Deleted record' }),
+    actionLocked: t({ ru: 'Заблокировал(а) редактирование', en: 'Locked for editing' }),
+    actionUnlocked: t({ ru: 'Снял(а) блокировку', en: 'Released lock' }),
+    actionStatusChanged: t({ ru: 'Изменил(а) статус', en: 'Changed status' }),
+    actionCommented: t({ ru: 'Оставил(а) комментарий', en: 'Commented' }),
+    actionCustom: t({ ru: 'Событие', en: 'Event' }),
+    emptyValue: t({ ru: 'пусто', en: 'empty' }),
+    openHistory: t({ ru: 'История', en: 'History' }),
+    refresh: t({ ru: 'Обновить', en: 'Refresh' }),
+    loadMore: t({ ru: 'Загрузить ещё', en: 'Load more' }),
+    loading: t({ ru: 'Загрузка истории…', en: 'Loading activity…' }),
+    loadError: t({ ru: 'Не удалось загрузить историю', en: 'Failed to load activity' }),
+    retry: t({ ru: 'Повторить', en: 'Retry' }),
+    filterAll: t({ ru: 'Все', en: 'All' }),
+    filterCreated: t({ ru: 'Создание', en: 'Created' }),
+    filterUpdated: t({ ru: 'Изменения', en: 'Updated' }),
+    filterLocked: t({ ru: 'Блокировки', en: 'Locks' }),
+    filterDeleted: t({ ru: 'Удаление', en: 'Deleted' }),
+  },
+} satisfies Dictionary

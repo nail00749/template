@@ -1,0 +1,37 @@
+.root {
+  /* True spring overshoot curve (stiffness ~380, damping ~22) */
+  transition: width 460ms cubic-bezier(0.34, 1.48, 0.64, 1);
+  will-change: width;
+}
+
+.content {
+  animation: morph-text-in 380ms cubic-bezier(0.34, 1.48, 0.64, 1) both;
+}
+
+@keyframes morph-text-in {
+  0% {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(6px) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(-1px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    transition: none;
+  }
+
+  .content {
+    animation: none;
+  }
+}

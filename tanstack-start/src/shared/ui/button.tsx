@@ -1,9 +1,12 @@
+import type { ReactNode } from 'react'
 import { Button as ButtonPrimitive } from '@base-ui/react/button'
 import { cva } from 'class-variance-authority'
 import type { VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/shared/lib/utils'
+import { MorphWidth } from '@/shared/ui/morph-size'
 import { Spinner } from '@/shared/ui/spinner'
+import styles from './button.module.css'
 
 const buttonVariants = cva(
   "relative cursor-pointer focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-md border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-[3px] aria-invalid:ring-[3px] [&_svg:not([class*='size-'])]:size-4 inline-flex items-center justify-center whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale,opacity] duration-150 ease-out active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100 [&_svg]:pointer-events-none shrink-0 [&_svg]:shrink-0 outline-none group/button select-none",
@@ -44,9 +47,13 @@ const buttonVariants = cva(
 
 type ButtonVariants = VariantProps<typeof buttonVariants>
 
+export type ButtonLoadingMode = 'expand' | 'slot' | 'circle' | 'beam'
+
 export type ButtonProps = ButtonPrimitive.Props &
   ButtonVariants & {
     loading?: boolean
+    loadingMode?: ButtonLoadingMode
+    loadingText?: ReactNode
   }
 
 const contentGapBySize = {
@@ -60,37 +67,106 @@ const contentGapBySize = {
   'icon-lg': '',
 } satisfies Record<NonNullable<ButtonVariants['size']>, string>
 
+function isIconSize(size?: ButtonVariants['size']): boolean {
+  return size === 'icon' || size === 'icon-xs' || size === 'icon-sm' || size === 'icon-lg'
+}
+
 function Button({
   className,
   variant = 'default',
   size = 'default',
   loading,
+  loadingMode = 'expand',
+  loadingText,
   children,
   disabled,
   ...props
 }: ButtonProps) {
+  const isLoading = Boolean(loading)
+  const hasLoadingProp = loading !== undefined
+  const iconOnly = isIconSize(size)
+  const effectiveMode: ButtonLoadingMode = iconOnly ? 'slot' : loadingMode
+  const gapClass = contentGapBySize[size ?? 'default']
+
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
-      disabled={disabled || loading}
+      data-loading={isLoading ? 'true' : undefined}
+      data-loading-mode={isLoading ? effectiveMode : undefined}
+      className={cn(
+        buttonVariants({ variant, size, className }),
+        hasLoadingProp && styles.loadingBase,
+        isLoading && effectiveMode === 'circle' && styles.circleLoading,
+      )}
+      disabled={disabled || isLoading}
       {...props}
     >
-      {loading && (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <Spinner />
-        </span>
+      {isLoading && effectiveMode === 'expand' && (
+        <span
+          aria-hidden="true"
+          className={styles.shimmerOverlay}
+        />
       )}
 
-      <span
-        className={cn(
-          'inline-flex items-center justify-center',
-          contentGapBySize[size ?? 'default'],
-          loading && 'opacity-0',
-        )}
-      >
-        {children}
-      </span>
+      {isLoading && effectiveMode === 'beam' && (
+        <>
+          <span
+            aria-hidden="true"
+            className={styles.beamOverlay}
+          />
+          <span
+            aria-hidden="true"
+            className={styles.beamBar}
+          />
+        </>
+      )}
+
+      {!hasLoadingProp ? (
+        <span className={cn('inline-flex items-center justify-center', gapClass)}>{children}</span>
+      ) : effectiveMode === 'slot' ? (
+        <>
+          <span
+            aria-hidden={!isLoading || undefined}
+            className={cn(styles.slotLoader, isLoading && styles.slotLoaderIn)}
+          >
+            <Spinner />
+            {!iconOnly && loadingText ? <span>{loadingText}</span> : null}
+          </span>
+          <span
+            className={cn(
+              'inline-flex items-center justify-center',
+              gapClass,
+              styles.slotContent,
+              isLoading && styles.slotContentOut,
+            )}
+          >
+            {children}
+          </span>
+        </>
+      ) : effectiveMode === 'circle' ? (
+        <MorphWidth contentKey={isLoading}>
+          {isLoading ? (
+            <span className={cn('inline-flex items-center justify-center', styles.spinnerPop)}>
+              <Spinner />
+            </span>
+          ) : (
+            <span className={cn('inline-flex items-center justify-center', gapClass)}>
+              {children}
+            </span>
+          )}
+        </MorphWidth>
+      ) : (
+        <MorphWidth contentKey={isLoading ? 'loading' : 'idle'}>
+          <span className={cn('inline-flex items-center justify-center', gapClass)}>
+            {isLoading && (
+              <span className={cn('inline-flex shrink-0', styles.spinnerPop)}>
+                <Spinner />
+              </span>
+            )}
+            {isLoading && loadingText ? <span>{loadingText}</span> : children}
+          </span>
+        </MorphWidth>
+      )}
     </ButtonPrimitive>
   )
 }

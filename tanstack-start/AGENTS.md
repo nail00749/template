@@ -59,7 +59,7 @@ validates skill frontmatter and every local link in project skills.
 Use them only for the relevant task. This file and `.docs/*` define the project
 contracts when upstream examples differ. Run shadcn commands from this
 directory with Bun; inspect `components.json` and the existing wrappers first.
-Keep Base UI `render`, TanStack Form, DataGrid, the existing Sonner integration
+Keep Base UI `render`, TanStack Form, DataGrid, the native Base UI `toast` integration
 and documented FSD ownership. Installing or invoking a skill does not authorize
 a component-library or architecture migration.
 

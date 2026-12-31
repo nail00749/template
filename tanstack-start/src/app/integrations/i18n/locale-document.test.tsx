@@ -14,6 +14,15 @@ const router = vi.hoisted(() => ({
 
 const setRequestLocaleMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 
+vi.mock('@/shared/config/env', () => ({
+  env: {
+    VITE_API_BASE_URL: 'http://localhost:8002',
+    VITE_AUTH_HEADER: 'session',
+    VITE_RECORD_LOCK_WS_URL: undefined,
+    NODE_ENV: 'development',
+  },
+}))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useRouter: () => router,
@@ -30,7 +39,7 @@ vi.mock('@/shared/lib/i18n', async (importOriginal) => ({
 }))
 vi.mock('@/widgets/root-error-boundary', () => ({ RootErrorBoundary: () => null }))
 vi.mock('@/widgets/not-found', () => ({ NotFound: () => null }))
-vi.mock('@/shared/ui/sonner', () => ({ Toaster: () => null }))
+vi.mock('@/shared/ui/toast', () => ({ Toaster: () => null }))
 
 let root: Root | undefined
 

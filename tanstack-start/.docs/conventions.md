@@ -54,10 +54,10 @@ Avoid:
 
 ## Error Handling & Notifications
 
-Use `sonner` for toasts. Always extract error messages via `getMessageFromError`:
+Use the native Base UI toast wrapper (`@/shared/ui/toast`) for toasts. Always extract error messages via `getMessageFromError`:
 
 ```ts
-import { toast } from 'sonner'
+import { toast } from '@/shared/ui/toast'
 import { getMessageFromError } from '@/shared/lib/utils'
 
 await mutation.mutateAsync(payload)

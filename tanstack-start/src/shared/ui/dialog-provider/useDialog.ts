@@ -2,6 +2,12 @@ import { createElement, useCallback, useRef, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 
 export type DialogCloseReason = 'cancelled' | 'confirmed' | 'dismissed'
+export type DialogMobileVariant = 'bottom-sheet' | 'dialog'
+
+export interface DialogOpenOptions {
+  /** Presentation on mobile viewports (< 768px). Defaults to 'bottom-sheet'. */
+  mobileVariant?: DialogMobileVariant
+}
 
 export interface DialogCloseHandler {
   (): void
@@ -11,6 +17,7 @@ export interface DialogCloseHandler {
 export interface DialogConfig {
   id: string
   open: boolean
+  mobileVariant?: DialogMobileVariant
   onDismiss?: () => void
   render: (onClose: DialogCloseHandler) => ReactNode
 }
@@ -24,6 +31,7 @@ export interface DialogManagerReturn {
     component: ComponentType<T & DialogCloseProps>,
     id: string,
     props?: T,
+    options?: DialogOpenOptions,
   ) => void
   close: (id: string, reason?: DialogCloseReason) => void
   remove: (id: string) => void
@@ -41,11 +49,17 @@ export const useDialogManager = (): DialogManagerReturn => {
   const dialogsRef = useRef<Array<DialogConfig>>([])
 
   const open = useCallback(
-    <T extends object>(component: ComponentType<T & DialogCloseProps>, id: string, props?: T) => {
+    <T extends object>(
+      component: ComponentType<T & DialogCloseProps>,
+      id: string,
+      props?: T,
+      options?: DialogOpenOptions,
+    ) => {
       const onDismiss = getOnDismiss(props)
       const config: DialogConfig = {
         id,
         open: true,
+        mobileVariant: options?.mobileVariant,
         onDismiss,
         render: (onClose) => {
           const componentProps = Object.assign({}, props, { onClose })

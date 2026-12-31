@@ -204,6 +204,8 @@ export interface DataGridProps<T extends RowData> {
   onRowSelectionChange?: OnChangeFn<RowSelectionState>
   getRowId?: (originalRow: T, index: number) => string
   bulkActions?: (selectedRows: Array<T>, clearSelection: () => void) => ReactNode
+  bulkActionsPosition?: 'toolbar' | 'floating'
+  storageKey?: string
   renderSubRow?: (row: T) => ReactNode
   expanded?: ExpandedState
   onExpandedChange?: OnChangeFn<ExpandedState>

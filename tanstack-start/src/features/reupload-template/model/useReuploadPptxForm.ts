@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/shared/ui/toast'
 import { z } from 'zod'
 import { useIntlayer } from 'react-intlayer'
 import { templateKeys } from '@/entities/template'

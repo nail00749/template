@@ -7,6 +7,7 @@ import { useDialogLoadingContext } from './dialog-provider/DialogLoadingContext'
 
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from '@/shared/ui/drawer'
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return (
@@ -36,6 +37,16 @@ function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
 }
 
 function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
+  const surface = useDialogLoadingContext()?.surface
+  if (surface === 'drawer') {
+    return (
+      <DrawerClose
+        data-slot="dialog-close"
+        {...(props as React.ComponentProps<typeof DrawerClose>)}
+      />
+    )
+  }
+
   return (
     <DialogPrimitive.Close
       data-slot="dialog-close"
@@ -69,12 +80,52 @@ function DialogContent({
 }) {
   const content = useIntlayer('shared-ui-dialog')
   const loadingContext = useDialogLoadingContext()
+  const surface = loadingContext?.surface
+
   useLayoutEffect(() => {
     loadingContext?.setLoading(loading)
   }, [loading, loadingContext])
   useEffect(() => {
     return () => loadingContext?.setLoading(false)
   }, [loadingContext])
+
+  if (surface === 'drawer') {
+    return (
+      <DrawerContent
+        aria-busy={loading || undefined}
+        data-responsive-dialog="bottom-sheet"
+        className="w-full max-w-none"
+        {...(props as React.ComponentProps<typeof DrawerContent>)}
+      >
+        <div
+          className={cn(
+            'grid min-w-0 gap-5 px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] [&>*]:min-w-0',
+            className,
+            'max-w-none sm:max-w-none',
+          )}
+        >
+          {children}
+        </div>
+
+        {showCloseButton && !loading && (
+          <DrawerClose
+            data-slot="dialog-close"
+            render={
+              <Button
+                variant="ghost"
+                className="absolute top-3 right-3"
+                size="icon-sm"
+              />
+            }
+          >
+            <XIcon />
+
+            <span className="sr-only">{content.close}</span>
+          </DrawerClose>
+        )}
+      </DrawerContent>
+    )
+  }
 
   return (
     <DialogPortal>
@@ -141,15 +192,24 @@ function DialogFooter({
       {children}
 
       {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>
-          {content.close}
-        </DialogPrimitive.Close>
+        <DialogClose render={<Button variant="outline" />}>{content.close}</DialogClose>
       )}
     </div>
   )
 }
 
 function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
+  const surface = useDialogLoadingContext()?.surface
+  if (surface === 'drawer') {
+    return (
+      <DrawerTitle
+        data-slot="dialog-title"
+        className={cn('leading-none font-medium', className)}
+        {...(props as React.ComponentProps<typeof DrawerTitle>)}
+      />
+    )
+  }
+
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
@@ -160,6 +220,20 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
 }
 
 function DialogDescription({ className, ...props }: DialogPrimitive.Description.Props) {
+  const surface = useDialogLoadingContext()?.surface
+  if (surface === 'drawer') {
+    return (
+      <DrawerDescription
+        data-slot="dialog-description"
+        className={cn(
+          'text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground',
+          className,
+        )}
+        {...(props as React.ComponentProps<typeof DrawerDescription>)}
+      />
+    )
+  }
+
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"

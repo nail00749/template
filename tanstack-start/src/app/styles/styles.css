@@ -184,6 +184,14 @@
   --ts-chart-tooltip-active-row-shadow: none;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .ts-chart-tooltip[data-positioned]:not([hidden]) {
+    transition:
+      left 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      top 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
 /* Staggered surface reveal */
 @keyframes surface-reveal {
   from {

@@ -1,19 +1,31 @@
 #!/usr/bin/env bun
 
-import { rm } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import { isAbsolute, resolve } from 'node:path'
 import { runCli as runCreateCli } from '../cli'
 import { checkoutRepository, createCheckoutDirectory } from '../core'
 import { readProjectState } from './state'
 import { readManifest } from './manifest'
-import { applyUpdate, createProject, getStatus, planUpdate, summarizePlan } from './sync'
+import {
+  adoptProject,
+  applyUpdate,
+  createProject,
+  getStatus,
+  planUpdate,
+  summarizePlan,
+} from './sync'
 import { version } from '../../package.json'
+
+const DEFAULT_REPOSITORY = 'https://github.com/nail00749/template.git'
+const DEFAULT_REF = 'main'
 
 const HELP = `gvozdla — create and maintain projects from Git templates.
 
 Usage:
   gvozdla --version
   gvozdla create [target] [--template tanstack] [create options]
+  gvozdla adopt [--project path] [--repo url-or-path] [--ref branch-or-tag]
+                [--feature id[,id...]] [--force] [--json]
   gvozdla status [--project path] [--remote] [--ref branch-or-tag] [--json]
   gvozdla update [--project path] [--only ui,utils,tooling] [--ref branch-or-tag]
                  [--dry-run] [--json]
@@ -32,8 +44,74 @@ Conflicts abort without changing project files. No template hooks run on update.
 Commit .template/ with your project. Run project checks after applying an update.
 
 Exit codes: 0 success, 1 error, 2 update conflicts.
-This MVP does not implement contribute, adopt, migration or conflict continuation.
+This MVP does not implement contribute, migration or conflict continuation.
 `
+
+export interface AdoptCliOptions {
+  project: string
+  repo?: string
+  ref?: string
+  features?: string[]
+  force: boolean
+  json: boolean
+}
+
+export function parseAdoptArgs(args: string[]): AdoptCliOptions {
+  const options: AdoptCliOptions = { project: '.', force: false, json: false }
+  for (let index = 0; index < args.length; index++) {
+    const argument = args[index]!
+    const separator = argument.indexOf('=')
+    const key = separator < 0 ? argument : argument.slice(0, separator)
+    const inline = separator < 0 ? undefined : argument.slice(separator + 1)
+    if (['--project', '--repo', '--ref', '--feature'].includes(key)) {
+      const value = inline ?? args[++index]
+      if (!value || value.startsWith('-')) throw new Error(`${key} requires a value`)
+      if (key === '--project') options.project = value
+      if (key === '--repo') options.repo = value
+      if (key === '--ref') options.ref = value
+      if (key === '--feature') {
+        const ids = value.split(',')
+        if (!ids.every((id) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))) {
+          throw new Error('Invalid feature list')
+        }
+        options.features = [...new Set([...(options.features ?? []), ...ids])]
+      }
+    } else if (key === '--force' && inline === undefined) {
+      options.force = true
+    } else if (key === '--json' && inline === undefined) {
+      options.json = true
+    } else {
+      throw new Error(`Unknown option: ${argument}`)
+    }
+  }
+  return options
+}
+
+async function readLegacyTemplateMetadata(root: string): Promise<{
+  repository?: string
+  ref?: string
+  features?: string[]
+}> {
+  try {
+    const raw = await readFile(resolve(root, '.template.json'), 'utf8')
+    const parsed = JSON.parse(raw) as {
+      source?: { repository?: unknown; ref?: unknown }
+      features?: unknown
+    }
+    return {
+      repository:
+        typeof parsed.source?.repository === 'string' ? parsed.source.repository : undefined,
+      ref: typeof parsed.source?.ref === 'string' ? parsed.source.ref : undefined,
+      features:
+        Array.isArray(parsed.features) &&
+        parsed.features.every((item): item is string => typeof item === 'string')
+          ? parsed.features
+          : undefined,
+    }
+  } catch {
+    return {}
+  }
+}
 
 export interface SyncOptions {
   project: string
@@ -99,7 +177,7 @@ export async function runGvozdla(args: string[]): Promise<number> {
     console.log(HELP)
     return 0
   }
-  if (!['create', 'status', 'update'].includes(command)) {
+  if (!['create', 'adopt', 'status', 'update'].includes(command)) {
     throw new Error(`Unknown command: ${command}. Run gvozdla --help.`)
   }
   if (rest.includes('--help') || rest.includes('-h')) {
@@ -133,6 +211,47 @@ export async function runGvozdla(args: string[]): Promise<number> {
       'gvozdla',
     )
     return 0
+  }
+
+  if (command === 'adopt') {
+    const options = parseAdoptArgs(rest)
+    const root = resolve(options.project)
+    const legacy = await readLegacyTemplateMetadata(root)
+    const repository = normalizeRepository(
+      options.repo ?? legacy.repository ?? DEFAULT_REPOSITORY,
+    )
+    const ref = options.ref ?? legacy.ref ?? DEFAULT_REF
+    const featureIds = options.features ?? legacy.features ?? []
+
+    const checkoutRoot = await createCheckoutDirectory()
+    try {
+      const checkoutDirectory = resolve(checkoutRoot, 'repository')
+      await checkoutRepository({
+        repository,
+        ref,
+        destination: checkoutDirectory,
+      })
+      const result = await adoptProject({
+        projectDirectory: root,
+        checkoutDirectory,
+        featureIds,
+        source: { repository, ref },
+        force: options.force,
+      })
+      if (options.json) {
+        console.log(JSON.stringify(result, null, 2))
+      } else {
+        console.log(`Adopted ${result.templateId} @ ${result.revision.slice(0, 12)}`)
+        console.log(`Groups: ${result.groups.join(', ')}`)
+        console.log(
+          `Tracked ${result.trackedFiles} files (${result.matchingFiles} matching, ${result.modifiedFiles} modified, ${result.missingFiles} missing).`,
+        )
+        console.log('Commit .template/ before running gvozdla update.')
+      }
+      return 0
+    } finally {
+      await rm(checkoutRoot, { recursive: true, force: true })
+    }
   }
 
   const options = parseSyncArgs(command as 'status' | 'update', rest)

@@ -1,0 +1,6 @@
+{
+  "id": "gradient-studio",
+  "label": "Gradient Studio (/gradients)",
+  "description": "Interactive WebGL glass/grain gradient studio, 10 editorial presets, PNG poster export and AI prompt generator",
+  "overwrites": []
+}

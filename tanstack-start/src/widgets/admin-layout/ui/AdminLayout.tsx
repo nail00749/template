@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Link, Outlet, linkOptions, useLocation, useRouter } from '@tanstack/react-router'
-import { BarChart3Icon, GlobeIcon, LayoutTemplateIcon, LogOutIcon, SunMoonIcon } from 'lucide-react'
+import {
+  BarChart3Icon,
+  ComponentIcon,
+  GlobeIcon,
+  LayoutTemplateIcon,
+  LogOutIcon,
+  SunMoonIcon,
+} from 'lucide-react'
 import { useIntlayer } from 'react-intlayer'
 import { LocaleSwitcher } from '@/features/change-locale'
 import { ThemeSwitcher, useThemeSwitch } from '@/features/change-theme'
@@ -43,6 +50,12 @@ const adminNavItems = [
     link: linkOptions({ to: '/templates' }),
     activePath: '/templates',
     icon: LayoutTemplateIcon,
+  },
+  {
+    key: 'uiKit' as const,
+    link: linkOptions({ to: '/ui-kit' }),
+    activePath: '/ui-kit',
+    icon: ComponentIcon,
   },
 ]
 
@@ -91,6 +104,16 @@ export function AdminLayout({ templateId, defaultSidebarOpen = true }: AdminLayo
         },
       },
       {
+        id: 'nav-ui-kit',
+        label: content.uiKit.value,
+        group: content.navigation.value,
+        icon: ComponentIcon,
+        keywords: ['ui kit', 'storybook', 'components', 'компоненты', 'кит'],
+        onSelect: () => {
+          void router.navigate({ to: '/ui-kit' })
+        },
+      },
+      {
         id: 'action-theme',
         label: content.toggleTheme.value,
         group: content.actions.value,
@@ -124,6 +147,7 @@ export function AdminLayout({ templateId, defaultSidebarOpen = true }: AdminLayo
     [
       content.actions.value,
       content.dashboard.value,
+      content.uiKit.value,
       content.logout.value,
       content.navigation.value,
       content.switchLanguage.value,
@@ -166,7 +190,12 @@ export function AdminLayout({ templateId, defaultSidebarOpen = true }: AdminLayo
                 <SidebarMenu>
                   {adminNavItems.map((item) => {
                     const Icon = item.icon
-                    const label = item.key === 'dashboard' ? content.dashboard : content.templates
+                    const labelMap = {
+                      dashboard: content.dashboard,
+                      templates: content.templates,
+                      uiKit: content.uiKit,
+                    }
+                    const label = labelMap[item.key]
 
                     return (
                       <SidebarMenuItem key={item.activePath}>

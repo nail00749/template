@@ -18,6 +18,7 @@ export const env = createEnv({
     VITE_APP_TITLE: z.string().min(1).optional(),
     VITE_API_BASE_URL: z.url(),
     VITE_AUTH_HEADER: z.string().default('session'),
+    VITE_RECORD_LOCK_WS_URL: z.url().optional(),
   },
   shared: {
     NODE_ENV: z.enum(['development', 'production']),

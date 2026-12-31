@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { parseSyncArgs } from './cli'
+import { parseAdoptArgs, parseSyncArgs } from './cli'
 
 const temporaryDirectories: string[] = []
 afterEach(async () => {
@@ -171,5 +171,85 @@ describe('gvozdla subprocess', () => {
     expect(await readFile(join(app, '.template/lock.json'), 'utf8')).toBe(previousLock)
     expect(await git(app, 'branch', '--show-current')).toBe(previousBranch)
     expect(await git(app, 'status', '--porcelain')).toBe('')
+  }, 20000)
+
+  test('adopts an existing project without overwriting local files and enables status/update', async () => {
+    const source = await mkdtemp(join(tmpdir(), 'gvozdla-adopt-src-'))
+    const existingApp = await mkdtemp(join(tmpdir(), 'gvozdla-adopt-app-'))
+    temporaryDirectories.push(source, existingApp)
+
+    const uiFile = 'src/shared/ui/button.ts'
+    const libFile = 'src/shared/lib/utils.ts'
+    const manifest = {
+      schemaVersion: 1,
+      id: 'tanstack',
+      name: 'TanStack Start',
+      sourceRoot: 'tanstack-start',
+      renderer: { id: 'gvozdla-files', version: 1 },
+      groups: {
+        ui: {
+          description: 'Shared UI components',
+          include: ['src/shared/ui/**'],
+          requires: ['utils'],
+          update: 'merge',
+        },
+        utils: {
+          description: 'Shared utilities',
+          include: ['src/shared/lib/**'],
+          update: 'merge',
+        },
+      },
+    }
+
+    await writeFile(join(source, 'template.manifest.json'), JSON.stringify(manifest, null, 2))
+    await mkdir(join(source, 'tanstack-start/src/shared/ui'), { recursive: true })
+    await mkdir(join(source, 'tanstack-start/src/shared/lib'), { recursive: true })
+    await writeFile(join(source, 'tanstack-start', uiFile), 'export const btn = 1\n')
+    await writeFile(join(source, 'tanstack-start', libFile), 'export const util = 1\n')
+    await git(source, 'init', '-b', 'main')
+    await git(source, 'add', '.')
+    await git(source, 'commit', '-m', 'base')
+    const baseRevision = await git(source, 'rev-parse', 'HEAD')
+
+    // Existing project has a customized button and misses utils.ts
+    await mkdir(join(existingApp, 'src/shared/ui'), { recursive: true })
+    await writeFile(join(existingApp, uiFile), 'export const btn = "custom"\n')
+
+    expect(parseAdoptArgs(['--project', existingApp, '--repo', source, '--ref', 'main', '--json'])).toEqual({
+      project: existingApp,
+      repo: source,
+      ref: 'main',
+      force: false,
+      json: true,
+    })
+
+    const adopted = await cli(
+      existingApp,
+      'adopt',
+      '--repo',
+      source,
+      '--ref',
+      'main',
+      '--json',
+    )
+    expect(adopted.code).toBe(0)
+    const report = JSON.parse(adopted.stdout)
+    expect(report.revision).toBe(baseRevision)
+    expect(report.trackedFiles).toBe(2)
+    expect(report.modifiedFiles).toBe(1)
+    expect(report.missingFiles).toBe(1)
+    // Local file must stay untouched
+    expect(await readFile(join(existingApp, uiFile), 'utf8')).toBe('export const btn = "custom"\n')
+
+    // Status now works against the adopted baseline
+    const status = await cli(existingApp, 'status', '--json')
+    expect(status.code).toBe(0)
+    expect(JSON.parse(status.stdout).changes).toHaveLength(2)
+
+    // Re-adopt without --force fails; with --force succeeds
+    const refused = await cli(existingApp, 'adopt', '--repo', source, '--ref', 'main')
+    expect(refused.code).toBe(1)
+    const forced = await cli(existingApp, 'adopt', '--repo', source, '--ref', 'main', '--force', '--json')
+    expect(forced.code).toBe(0)
   }, 20000)
 })

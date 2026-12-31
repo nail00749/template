@@ -18,7 +18,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { isAbortError, isApiError } from '@/shared/api/errors'
 import { useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/shared/ui/toast'
 import { z } from 'zod'
 import { useIntlayer } from 'react-intlayer'
 

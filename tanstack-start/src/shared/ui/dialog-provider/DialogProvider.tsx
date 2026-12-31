@@ -1,16 +1,24 @@
 import { createContext, useContext } from 'react'
 import { useDialogManager } from './useDialog'
 import type { ReactNode } from 'react'
-import type { DialogManagerReturn } from './useDialog'
+import type { DialogManagerReturn, DialogMobileVariant } from './useDialog'
 import { DialogRenderer } from './DialogRenderer'
 
 const DialogContext = createContext<DialogManagerReturn | undefined>(undefined)
 
 export interface DialogProviderProps {
   children: ReactNode
+  /** Default presentation on mobile viewports (< 768px). Defaults to 'bottom-sheet'. */
+  mobileVariant?: DialogMobileVariant
+  /** Force mobile or desktop presentation (useful in previews/tests). */
+  forceMobile?: boolean
 }
 
-export function DialogProvider({ children }: DialogProviderProps) {
+export function DialogProvider({
+  children,
+  mobileVariant = 'bottom-sheet',
+  forceMobile,
+}: DialogProviderProps) {
   const dialogManager = useDialogManager()
 
   return (
@@ -21,6 +29,8 @@ export function DialogProvider({ children }: DialogProviderProps) {
         dialogs={dialogManager.dialogs}
         onClose={dialogManager.close}
         onRemove={dialogManager.remove}
+        defaultMobileVariant={mobileVariant}
+        forceMobile={forceMobile}
       />
     </DialogContext.Provider>
   )

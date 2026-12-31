@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useIntlayer } from 'react-intlayer'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/shared/ui/toast'
 import type { DialogProps } from '@/shared/ui/dialog-provider'
 import { templateMutations } from '@/entities/template'
 import { templateKeys } from '@/entities/template'
