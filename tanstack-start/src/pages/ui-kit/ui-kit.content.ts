@@ -166,12 +166,12 @@ export default {
       en: 'Evaluate permissions against user and resource attributes, not just static roles',
     }),
     sectionCrud: t({
-      ru: 'CRUD-конструктор по Zod-схеме (React-Admin style)',
-      en: 'Zod-Driven CRUD Resource Builder',
+      ru: 'CRUD-конструктор по Effect-схеме (React-Admin style)',
+      en: 'Schema-Driven CRUD Resource Builder',
     }),
     crudSubtitle: t({
-      ru: 'Одна Zod-схема автоматически строит таблицу, форму создания/редактирования и валидацию',
-      en: 'A single Zod v4 schema automatically generates columns, create/edit forms, and validation',
+      ru: 'Одна Effect-схема автоматически строит таблицу, форму создания/редактирования и валидацию',
+      en: 'A single Effect Schema automatically generates columns, create/edit forms, and validation',
     }),
   },
 } satisfies Dictionary

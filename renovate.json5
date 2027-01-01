@@ -20,7 +20,7 @@
         "vite",
         "vitest",
         "typescript",
-        "orval",
+        "@effect/openapi-generator",
         "jsdom",
         "/^@vitejs\\//",
         "/^@testing-library\\//",

@@ -45,10 +45,12 @@ Replace each local fork when an upstream fixed release becomes available.
 
 ## Security patches for pinned transitive dependencies
 
-The October 2026 audit requires shadcn 4.22.1 or newer within major 4; its
-registry uses Zod 4, so the application does not need a global Zod major override.
-Intlayer's config and backend-contract packages still pin Zod 4.6.5. Scoped
-overrides keep their Zod dependency on the patched 4.6.7 release. Scalar's
+Application code uses `effect` (`Schema`, `effect/http` `HttpClient`, `Data.TaggedError`)
+instead of `zod`, `ky`, and `@t3-oss/env-core`. The October 2026 audit requires shadcn
+4.22.1 or newer within major 4; its registry uses Zod 4 transitively, so the application
+does not need a global Zod major override. Intlayer's config and backend-contract packages
+still pin Zod 4.6.5. Scoped overrides keep their Zod dependency on the patched 4.6.7
+release. Scalar's
 json-magic package pins Undici 7.29.1; its scoped override uses patched Undici
 7.30.1 and preserves major 7 for that consumer. Other Undici consumers retain
 their own major versions. Express and body-parser (via shadcn's MCP SDK) resolve

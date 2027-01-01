@@ -92,7 +92,7 @@ export function checkArchitecture(root: string): string[] {
         report('import the slice public API')
       }
       if (
-        /^shared\/api\/(admin|auth)\/(endpoints|model)\//.test(targetPath) &&
+        /^shared\/api\/(admin|auth)\/(generated\.ts|(endpoints|model)\/)/.test(targetPath) &&
         !sourcePath.startsWith('shared/api/')
       ) {
         report('use the focused shared/api/admin or shared/api/auth entry point')

@@ -1,17 +1,25 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { CrudResource } from './CrudResource'
 
-const demoSchema = z.object({
-  title: z.string().min(2).describe('Название шаблона'),
-  department: z.enum(['Legal', 'Finance', 'Marketing', 'Executive']).describe('Отдел'),
-  slides: z.number().int().min(1).max(200).describe('Слайдов'),
-  active: z.boolean().describe('Активен'),
-  tags: z.array(z.string()).describe('Теги'),
+const demoSchema = Schema.Struct({
+  title: Schema.String.pipe(
+    Schema.check(Schema.isMinLength(2)),
+    Schema.annotate({ description: 'Название шаблона' }),
+  ),
+  department: Schema.Literals(['Legal', 'Finance', 'Marketing', 'Executive']).pipe(
+    Schema.annotate({ description: 'Отдел' }),
+  ),
+  slides: Schema.Int.pipe(
+    Schema.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(200)),
+    Schema.annotate({ description: 'Слайдов' }),
+  ),
+  active: Schema.Boolean.pipe(Schema.annotate({ description: 'Активен' })),
+  tags: Schema.Array(Schema.String).pipe(Schema.annotate({ description: 'Теги' })),
 })
 
-type DemoRow = z.infer<typeof demoSchema> & { id: string }
+type DemoRow = typeof demoSchema.Type & { id: string }
 
 const INITIAL_ROWS: DemoRow[] = [
   {
@@ -41,7 +49,7 @@ const INITIAL_ROWS: DemoRow[] = [
 ]
 
 const meta = {
-  title: 'Data/CrudResource (Zod v4)',
+  title: 'Data/CrudResource (Effect Schema)',
   tags: ['autodocs'],
 } satisfies Meta
 

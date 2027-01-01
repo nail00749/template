@@ -22,7 +22,7 @@ Use components from `@/shared/ui`.
 - **Feedback**: `badge`, `status-badge`, `kbd`, `spinner`, `skeleton`, `progress`, `meter`, `empty-state`,
   `page-state`, `toast` (Base UI `Toast` + `Toaster`)
 - **Surfaces**: `gradient-surface` (WebGL glass/grain shader presets + CSS fallback)
-- **Data**: `DataGrid`, `crud` (`CrudResource` + `ZodForm` — Zod v4 schema-driven CRUD & forms), `chart` (`@tanstack/charts` + shadcn `ChartContainer` / `ChartLegend` / `ChartTooltipContent` / `TanStackChart`), `table`, `pagination`, `cells/TruncatedCell`
+- **Data**: `DataGrid`, `crud` (`CrudResource` + `SchemaForm` — Effect Schema-driven CRUD & forms), `chart` (`@tanstack/charts` + shadcn `ChartContainer` / `ChartLegend` / `ChartTooltipContent` / `TanStackChart`), `table`, `pagination`, `cells/TruncatedCell`
 - **Navigation**: `breadcrumb` (shadcn Base UI, composed with TanStack Router links)
 - **Branding**: `Logo`, `Picture`, `Typography`, `avatar`
 

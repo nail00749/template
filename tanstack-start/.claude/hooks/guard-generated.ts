@@ -12,7 +12,7 @@ const generated: Array<{ pattern: RegExp; hint: string }> = [
     hint: 'Change files under src/routes/; `bun run dev` or `bun run build` regenerates the tree.',
   },
   {
-    pattern: /^src\/shared\/api\/(admin|auth)\/(endpoints|model)\//,
+    pattern: /^src\/shared\/api\/(admin|auth)\/(generated\.ts|(endpoints|model)\/)/,
     hint: 'Regenerate with `OPENAPI_URL=... bun run generate-api`; put wrappers in an entity slice.',
   },
   {

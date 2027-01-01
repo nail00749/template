@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { toast } from '@/shared/ui/toast'
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { useIntlayer } from 'react-intlayer'
 import { templateKeys } from '@/entities/template'
 import { templateMutations } from '@/entities/template'
@@ -12,17 +12,22 @@ import { getMessageFromError } from '@/shared/lib/utils'
 import { useAppLocale } from '@/shared/lib/i18n'
 
 const createReuploadPptxSchema = (fileRequired: string, pptxExtension: string) =>
-  z.object({
-    file: z
-      .custom<File | null>((value) => value instanceof File, {
-        error: fileRequired,
-      })
-      .refine((file) => file instanceof File && file.name.toLowerCase().endsWith('.pptx'), {
-        error: pptxExtension,
-      }),
+  Schema.Struct({
+    file: Schema.declare<File | null>((value): value is File | null => value instanceof File, {
+      message: fileRequired,
+    }).pipe(
+      Schema.check(
+        Schema.makeFilter((file) => {
+          if (file instanceof File && file.name.toLowerCase().endsWith('.pptx')) {
+            return true
+          }
+          return pptxExtension
+        }),
+      ),
+    ),
   })
 
-type ReuploadPptxFormValues = z.infer<ReturnType<typeof createReuploadPptxSchema>>
+type ReuploadPptxFormValues = ReturnType<typeof createReuploadPptxSchema>['Type']
 
 interface UseReuploadPptxFormParams {
   templateId: string
@@ -65,7 +70,7 @@ export function useReuploadPptxForm({ templateId, onClose }: UseReuploadPptxForm
   const form = useAppForm({
     defaultValues,
     validators: {
-      onChange: reuploadPptxSchema,
+      onChange: Schema.toStandardSchemaV1(reuploadPptxSchema),
     },
     onSubmit: async ({ value }) => {
       if (!value.file) {

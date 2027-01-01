@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CrudRelationConfig, CrudRelationOption } from './zod-introspect'
+import type { CrudRelationConfig, CrudRelationOption } from './schema-introspect'
 
 const DEBOUNCE_MS = 200
 

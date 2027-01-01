@@ -1,5 +1,5 @@
 import { createIsomorphicFn, createServerFn } from '@tanstack/react-start'
-import { z } from 'zod'
+import { Schema } from 'effect'
 import {
   APP_LOCALES,
   getBrowserLocale,
@@ -7,6 +7,8 @@ import {
   LOCALE_COOKIE_NAME,
   resolveLocale,
 } from './locale'
+
+const localeValidator = Schema.toStandardSchemaV1(Schema.Literals(APP_LOCALES))
 
 export const getRequestLocale = createIsomorphicFn()
   .client(async () => getBrowserLocale())
@@ -16,7 +18,7 @@ export const getRequestLocale = createIsomorphicFn()
   })
 
 export const setRequestLocale = createServerFn({ method: 'POST' })
-  .validator(z.enum(APP_LOCALES))
+  .validator(localeValidator)
   .handler(async ({ data }) => {
     const [{ getRequestProtocol, setCookie }, { env }] = await Promise.all([
       import('@tanstack/react-start/server'),

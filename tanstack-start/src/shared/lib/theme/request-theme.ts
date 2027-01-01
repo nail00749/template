@@ -1,5 +1,5 @@
 import { createIsomorphicFn, createServerFn } from '@tanstack/react-start'
-import { z } from 'zod'
+import { Schema } from 'effect'
 import {
   APP_THEMES,
   getBrowserThemePreference,
@@ -7,6 +7,8 @@ import {
   THEME_COOKIE_MAX_AGE,
   THEME_COOKIE_NAME,
 } from './theme'
+
+const themeValidator = Schema.toStandardSchemaV1(Schema.Literals(APP_THEMES))
 
 export const getRequestTheme = createIsomorphicFn()
   .client(async () => getBrowserThemePreference())
@@ -16,7 +18,7 @@ export const getRequestTheme = createIsomorphicFn()
   })
 
 export const setRequestTheme = createServerFn({ method: 'POST' })
-  .validator(z.enum(APP_THEMES))
+  .validator(themeValidator)
   .handler(async ({ data }) => {
     const { getRequestProtocol, setCookie } = await import('@tanstack/react-start/server')
     setCookie(THEME_COOKIE_NAME, data, {

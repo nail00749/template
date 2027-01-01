@@ -88,8 +88,8 @@ function TemplateDetailRoute() {
 
 ## Search Params
 
-См. `.docs/router.md`. Правило: `validateSearch` с Zod + `.catch()` на каждом
-поле.
+См. `.docs/router.md`. Правило: `validateSearch` с Effect `Schema` и безопасными
+fallback-значениями на каждом поле.
 
 ## SSR и Query
 
@@ -114,11 +114,12 @@ const { data } = useQuery(templateQueries.templateDetail(id))
 
 Используются для серверных кук (`getSidebarOpen` / `setSidebarOpen` в
 `@/shared/ui/sidebar-cookie`, `setRequestLocale` в `@/shared/lib/i18n`).
-Внешние API-вызовы идут через Orval + `ky` / `XMLHttpRequest` (`@/shared/api/client.ts`).
+Внешние API-вызовы идут через `@effect/openapi-generator` (`@/shared/api/effect-client.ts`)
+и `FetchHttpClient` / `XMLHttpRequest` (`@/shared/api/client.ts`).
 
 ## Environment Variables
 
-Доступ через `@/shared/config/env` (`t3-env`). Схема в `src/shared/config/env.ts`:
+Доступ через `@/shared/config/env` (Effect `Schema`). Схема в `src/shared/config/env.ts`:
 
 - `VITE_*` — клиентские.
 - `SERVER_*` — серверные (SSR).

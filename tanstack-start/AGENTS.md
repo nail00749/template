@@ -88,10 +88,10 @@ a component-library or architecture migration.
 - Use `linkOptions` for reusable/dynamic links; never interpolate route paths.
 - Use `createIsomorphicFn` or a `*.server.ts` module for server/client boundaries.
 - Read environment variables only through `@/shared/config/env`.
-- Use Orval-generated API clients and `queryOptions`/`mutationOptions` wrappers.
+- Use generated API clients (`@effect/openapi-generator`) and `queryOptions`/`mutationOptions` wrappers (`effectQueryFn`/`effectMutationFn` with `apiHttpClient`) for new endpoints; existing transitional `endpoints/**` clients continue to route through `customInstance` via the `@/shared/api/admin` and `@/shared/api/auth` facades until migrated.
 - Mutation errors have one owner: the global handler by default. A local custom
   toast must first disable the global toast via query/mutation metadata.
-- Use `useAppForm` with one Zod v4 schema and the shared `<Form form={form}>`
+- Use `useAppForm` with one Effect `Schema` (`Schema.toStandardSchemaV1`) and the shared `<Form form={form}>`
   wrapper; do not duplicate native submit boilerplate.
 - Use DataGrid for API-backed tables and Skeleton for page/content loading.
 - Use Base UI's `render` prop, never Radix's `asChild` pattern.
@@ -102,7 +102,7 @@ a component-library or architecture migration.
 - Avoid type assertions. At validated/generated boundaries, keep an unavoidable
   assertion local and explain the guarantee.
 - Use `import type` for type-only imports.
-- Infer schema-backed types with `z.infer`.
+- Infer schema-backed types with `typeof schema.Type`.
 - No nested ternaries; always use braces for conditionals and loops.
 - Use named component exports and interfaces for exported component props.
 - Use relative imports inside one slice and `@/` imports across slices/layers.
@@ -113,13 +113,20 @@ a component-library or architecture migration.
 Never edit these by hand:
 
 - `src/routeTree.gen.ts`
+- `src/shared/api/admin/generated.ts`
+- `src/shared/api/auth/generated.ts`
 - `src/shared/api/admin/endpoints/**`
 - `src/shared/api/admin/model/**`
 - `src/shared/api/auth/endpoints/**`
 - `src/shared/api/auth/model/**`
 
-Regenerate API files with `bun run generate-api`. Generated output is not a
-place for handwritten query wrappers, hooks, or business logic.
+Regenerate API files with `OPENAPI_URL=... bun run generate-api` (powered by
+`@effect/openapi-generator`, outputting `generated.ts`). Legacy `endpoints/**`
+and `model/**` files remain in transitional read-only mode until each slice is
+migrated to `generated.ts`. External consumers must import through the
+`@/shared/api/admin` or `@/shared/api/auth` facades, never directly from
+generated files. Generated output is not a place for handwritten query wrappers,
+hooks, or business logic.
 
 ## Tests
 

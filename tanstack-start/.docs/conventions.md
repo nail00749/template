@@ -21,6 +21,9 @@ for (const item of items) {
 
 - One exported component per file. Small private render helpers may stay
   co-located when they have no independent responsibility.
+- Keep source files within 300 non-blank, non-comment lines (enforced via
+  `max-lines` in `.oxlintrc.json`). Split large components or utilities into
+  focused sibling modules instead of adding new files to the legacy override.
 - Exported component props use `interface`, not `type`.
 - Use relative imports inside one page/widget/feature/entity slice or shared module. Use `@/` for
   imports across slices or layers. External packages keep package imports.
@@ -36,7 +39,7 @@ for (const item of items) {
   позиционных параметров callback-функций (например, `onSuccess: (_r, _p) => ...`),
   где сигнатура фиксирована библиотекой. Для собственных функций — просто убери
   неиспользуемый параметр.
-- Infer types from Zod schemas: `type FormValues = z.infer<typeof schema>`
+- Infer types from Effect schemas: `type FormValues = typeof schema.Type`
 - Import types with `import type` when the value is only used as a type
 
 ## CSS
@@ -123,15 +126,15 @@ Before writing a helper, check `@/shared/lib`:
 Do not add unrelated helpers to `utils.ts`. Prefer a focused module when a new
 utility has its own responsibility.
 
-| Utility                 | Import                    | Use for                         |
-| ----------------------- | ------------------------- | ------------------------------- |
-| `cn()`                  | `@/shared/lib/utils`      | Conditional Tailwind classes    |
-| `getMessageFromError()` | `@/shared/lib/utils`      | `ApiError` / error → string     |
-| `downloadFile()`        | `@/shared/lib/utils`      | Trigger file download from Blob |
-| `formatFileSize()`      | `@/shared/lib/utils`      | Bytes → human-readable string   |
-| `formatDate()`          | `@/shared/lib/formatDate` | Date → localised string         |
-| `DATE_FORMATS`          | `@/shared/lib/formatDate` | Predefined format strings       |
-| `requiredString`        | `@/shared/lib/schemas`    | Zod schema for non-empty string |
+| Utility                 | Import                    | Use for                            |
+| ----------------------- | ------------------------- | ---------------------------------- |
+| `cn()`                  | `@/shared/lib/utils`      | Conditional Tailwind classes       |
+| `getMessageFromError()` | `@/shared/lib/utils`      | `ApiError` / error → string        |
+| `downloadFile()`        | `@/shared/lib/utils`      | Trigger file download from Blob    |
+| `formatFileSize()`      | `@/shared/lib/utils`      | Bytes → human-readable string      |
+| `formatDate()`          | `@/shared/lib/formatDate` | Date → localised string            |
+| `DATE_FORMATS`          | `@/shared/lib/formatDate` | Predefined format strings          |
+| `requiredString`        | `@/shared/lib/schemas`    | Effect Schema for non-empty string |
 
 ## Shared Hooks
 

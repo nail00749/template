@@ -22,7 +22,7 @@ Run one file while iterating: `bunx vitest run src/shared/ui/DataGrid.test.tsx`.
 | Subject                                                  | Test                                                          |
 | -------------------------------------------------------- | ------------------------------------------------------------- |
 | Bug fix with reproducible behavior                       | Regression test that fails before the fix                     |
-| Zod schema, search mapper, request mapper                | Unit test of inputs → outputs, including `.catch()` fallbacks |
+| Effect Schema, search mapper, request mapper             | Unit test of inputs → outputs, including safe fallback values |
 | Cache logic, retry policy, domain calculation            | Unit test                                                     |
 | Shared UI with behavior (DataGrid, dialogs, form fields) | Component test through roles and user events                  |
 | Simple page/feature composition                          | No test; do not add snapshot tests                            |

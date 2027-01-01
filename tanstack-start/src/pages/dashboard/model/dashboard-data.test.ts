@@ -1,21 +1,24 @@
+import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
 import { getDashboardSnapshot } from './dashboard-data'
-import { dashboardSearchSchema } from './dashboard-search'
+import { DashboardSearchSchema } from './dashboard-search'
 
-describe('dashboardSearchSchema', () => {
+describe('DashboardSearchSchema', () => {
+  const decode = Schema.decodeUnknownSync(DashboardSearchSchema)
+
   it('parses valid range and barMode values', () => {
-    expect(dashboardSearchSchema.parse({ range: '90d', barMode: 'stacked' })).toEqual({
+    expect(decode({ range: '90d', barMode: 'stacked' })).toEqual({
       range: '90d',
       barMode: 'stacked',
     })
   })
 
-  it('falls back safely via .catch() on malformed URL search values', () => {
-    expect(dashboardSearchSchema.parse({ range: '1000d', barMode: 'invalid' })).toEqual({
+  it('falls back safely via catchDecoding on malformed URL search values', () => {
+    expect(decode({ range: '1000d', barMode: 'invalid' })).toEqual({
       range: '30d',
       barMode: 'grouped',
     })
-    expect(dashboardSearchSchema.parse({})).toEqual({
+    expect(decode({})).toEqual({
       range: '30d',
       barMode: 'grouped',
     })

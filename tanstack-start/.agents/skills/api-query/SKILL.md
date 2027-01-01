@@ -1,17 +1,17 @@
 ---
 name: api-query
 description: >
-  Add or change API access in the tanstack-start frontend: Orval-generated
-  endpoints, query keys, queryOptions/mutationOptions, cache invalidation,
-  dependent or infinite queries, regenerating the API client, and mutation
-  error/toast ownership.
+  Add or change API access in the tanstack-start frontend: generated OpenAPI
+  clients (`@effect/openapi-generator`), query keys, queryOptions/mutationOptions,
+  cache invalidation, dependent or infinite queries, regenerating the API client,
+  and mutation error/toast ownership.
 ---
 
 # API query or mutation
 
 Contracts (authoritative, read before writing code):
 
-- [.docs/api.md](../../../.docs/api.md) — Orval facades, options pattern, keys, invalidation
+- [.docs/api.md](../../../.docs/api.md) — generated API clients, `apiHttpClient`, options pattern, keys, invalidation
 - [.docs/error-handling.md](../../../.docs/error-handling.md) — single owner of each error
 - Session/auth queries: also [.docs/auth.md](../../../.docs/auth.md)
 
@@ -19,7 +19,7 @@ Contracts (authoritative, read before writing code):
 
 1. Find the generated method through `@/shared/api/admin` or `@/shared/api/auth`.
    If it is missing, regenerate: `OPENAPI_URL=... bun run generate-api`.
-   Never edit `src/shared/api/*/{endpoints,model}/**`.
+   Never edit `src/shared/api/*/generated.ts` or `src/shared/api/*/{endpoints,model}/**`.
 2. Add keys to the entity's `<domain>.keys.ts` factory; keep existing key
    segments unchanged.
 3. Add `queryOptions` / `mutationOptions` in `entities/<domain>/api/` and export

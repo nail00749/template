@@ -19,7 +19,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { isAbortError, isApiError } from '@/shared/api/errors'
 import { useRef, useState } from 'react'
 import { toast } from '@/shared/ui/toast'
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { useIntlayer } from 'react-intlayer'
 
 interface UploadTemplateValidationMessages {
@@ -36,25 +36,36 @@ const createUploadTemplateSchema = (
   messages: UploadTemplateValidationMessages,
   locale: AppLocale,
 ) =>
-  z.object({
-    name: createRequiredString(locale)
-      .min(4, { message: messages.nameMin })
-      .max(64, { message: messages.nameMax }),
-    file: z
-      .custom<File | null>((value) => value instanceof File, {
-        error: messages.fileRequired,
-      })
-      .refine((file) => file instanceof File && file.name.toLowerCase().endsWith('.pptx'), {
-        error: messages.pptxExtension,
-      }),
-    max_capacity_chars: z
-      .number({ message: messages.invalidNumber })
-      .int({ message: messages.invalidNumber })
-      .min(64, { message: messages.capacityMin })
-      .max(10000, { message: messages.capacityMax }),
+  Schema.Struct({
+    name: createRequiredString(locale).pipe(
+      Schema.check(
+        Schema.isMinLength(4, { message: messages.nameMin }),
+        Schema.isMaxLength(64, { message: messages.nameMax }),
+      ),
+    ),
+    file: Schema.declare<File | null>((value): value is File | null => value instanceof File, {
+      message: messages.fileRequired,
+    }).pipe(
+      Schema.check(
+        Schema.makeFilter((file) => {
+          if (file instanceof File && file.name.toLowerCase().endsWith('.pptx')) {
+            return true
+          }
+          return messages.pptxExtension
+        }),
+      ),
+    ),
+    max_capacity_chars: Schema.Number.pipe(
+      Schema.annotate({ message: messages.invalidNumber }),
+      Schema.check(
+        Schema.isInt({ message: messages.invalidNumber }),
+        Schema.isGreaterThanOrEqualTo(64, { message: messages.capacityMin }),
+        Schema.isLessThanOrEqualTo(10000, { message: messages.capacityMax }),
+      ),
+    ),
   })
 
-type UploadTemplateFormValues = z.infer<ReturnType<typeof createUploadTemplateSchema>>
+type UploadTemplateFormValues = ReturnType<typeof createUploadTemplateSchema>['Type']
 
 export function UploadTemplateDialog({ onClose }: DialogProps<Record<string, never>>) {
   const { locale } = useAppLocale()
@@ -100,7 +111,7 @@ export function UploadTemplateDialog({ onClose }: DialogProps<Record<string, nev
   const form = useAppForm({
     defaultValues,
     validators: {
-      onChange: uploadTemplateSchema,
+      onChange: Schema.toStandardSchemaV1(uploadTemplateSchema),
     },
     onSubmit: async ({ value }) => {
       if (!value.file) {

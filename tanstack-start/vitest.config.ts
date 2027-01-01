@@ -12,6 +12,7 @@ export default defineConfig({
       'e2e/**',
       'scripts/braces-security.test.ts',
       'scripts/deepmerge-security.test.ts',
+      'scripts/generate-api.test.ts',
     ],
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],

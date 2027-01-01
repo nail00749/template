@@ -74,10 +74,11 @@ await api.uploadDocument(formData)
 ## Валидация файлов на клиенте
 
 `FileFieldForm` валидирует по расширению и MIME-типу. Не дублируй это в
-Zod-схеме — Zod не имеет доступа к MIME-типу File в браузере.
+Effect-схеме (`fileSchema` / `createFileSchema`) — MIME и расширение остаются
+ответственностью `FileFieldForm`.
 
-Проверяй размер файла в Zod-схеме через `.refine(...)`; MIME и расширение
-остаются ответственностью `FileFieldForm`.
+Проверяй размер файла в Effect-схеме через `Schema.makeFilter(...)`; MIME и
+расширение остаются ответственностью `FileFieldForm`.
 
 ## Ошибки с сервера
 

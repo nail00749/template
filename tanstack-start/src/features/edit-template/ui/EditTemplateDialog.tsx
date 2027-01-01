@@ -2,7 +2,7 @@ import { createRequiredString } from '@/shared/lib/schemas'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from '@/shared/ui/toast'
-import { z } from 'zod'
+import { Schema } from 'effect'
 import { isApiError } from '@/shared/api/errors'
 import type { DialogProps } from '@/shared/ui/dialog-provider'
 import type { TemplateUpdate } from '@/shared/api/admin'
@@ -30,18 +30,24 @@ interface EditTemplateValidationMessages {
 }
 
 const createEditTemplateSchema = (messages: EditTemplateValidationMessages, locale: AppLocale) =>
-  z.object({
-    name: createRequiredString(locale)
-      .min(4, { message: messages.nameMin })
-      .max(64, { message: messages.nameMax }),
-    max_capacity_chars: z
-      .number({ message: messages.invalidNumber })
-      .int({ message: messages.invalidNumber })
-      .min(64, { message: messages.capacityMin })
-      .max(10000, { message: messages.capacityMax }),
+  Schema.Struct({
+    name: createRequiredString(locale).pipe(
+      Schema.check(
+        Schema.isMinLength(4, { message: messages.nameMin }),
+        Schema.isMaxLength(64, { message: messages.nameMax }),
+      ),
+    ),
+    max_capacity_chars: Schema.Number.pipe(
+      Schema.annotate({ message: messages.invalidNumber }),
+      Schema.check(
+        Schema.isInt({ message: messages.invalidNumber }),
+        Schema.isGreaterThanOrEqualTo(64, { message: messages.capacityMin }),
+        Schema.isLessThanOrEqualTo(10000, { message: messages.capacityMax }),
+      ),
+    ),
   })
 
-type EditTemplateFormValues = z.infer<ReturnType<typeof createEditTemplateSchema>>
+type EditTemplateFormValues = ReturnType<typeof createEditTemplateSchema>['Type']
 
 interface EditTemplateDialogProps {
   templateId: string
@@ -90,7 +96,7 @@ export function EditTemplateDialog({
   const form = useAppForm({
     defaultValues,
     validators: {
-      onChange: editTemplateSchema,
+      onChange: Schema.toStandardSchemaV1(editTemplateSchema),
     },
     onSubmit: async ({ value }) => {
       const data: TemplateUpdate = {
