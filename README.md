@@ -1,8 +1,13 @@
 # gvozdla
 
 A Bun CLI to create projects from Git templates, inspect local changes, and merge selected
-template updates. The first template is TanStack Start with optional feature overlays.
-Requires Bun >= 1.2 and Git.
+template updates. Requires Bun >= 1.2 and Git.
+
+## Templates in this repository
+
+- `tanstack-start/` — TanStack Start frontend template (managed by `gvozdla` via `template.manifest.json` with optional feature overlays).
+- [`nestjs/`](nestjs/README.md) — Universal NestJS 12 + Fastify + Drizzle ORM + Zod v4 + BullMQ + Bun S3 + TanStack AI backend template (rules in [`nestjs/AGENTS.md`](nestjs/AGENTS.md)).
+- [`backend/`](backend/README.md) — Language-agnostic Backend API & CRUD contract guide and reference `lock-server/`.
 
 ## Usage documentation
 
