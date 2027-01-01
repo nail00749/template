@@ -43,9 +43,21 @@ test.describe('Template frontend smoke', () => {
 
   test('opens admin layout, Command Palette (Cmd+K), and Upload dialog with FileDropzone', async ({
     page,
+    baseURL,
   }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
+
+    const appOrigin = new URL(baseURL ?? 'http://localhost:4173')
+    await page.context().addCookies([
+      {
+        name: 'session',
+        value: 'e2e-session',
+        domain: appOrigin.hostname,
+        path: '/',
+        sameSite: 'Lax',
+      },
+    ])
 
     await page.route('**/api/v1/auth/me', (route) =>
       route.fulfill({
@@ -65,6 +77,7 @@ test.describe('Template frontend smoke', () => {
     )
 
     await page.goto('/templates')
+    await expect(page.getByRole('status')).toBeVisible()
 
     // Command palette opens on Control+K / Meta+K
     await page.keyboard.press('Control+k')

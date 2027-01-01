@@ -17,6 +17,7 @@
   "files": [
     "scaffold/cli.ts",
     "scaffold/core.ts",
+    "scaffold/errors.ts",
     "scaffold/gvozdla/cli.ts",
     "scaffold/gvozdla/manifest.ts",
     "scaffold/gvozdla/state.ts",
@@ -34,10 +35,11 @@
   "scripts": {
     "gvozdla": "bun ./scaffold/gvozdla/cli.ts",
     "create": "bun ./scaffold/cli.ts",
-    "test": "bun test ./scaffold/core.test.ts ./scaffold/cli.test.ts ./scaffold/gvozdla ./scaffold/features/keycloak-auth/overlay/src/shared/auth/post-login-redirect.test.ts"
+    "test": "bun test ./scaffold/core.test.ts ./scaffold/cli.test.ts ./scaffold/gvozdla ./scaffold/features/keycloak-auth/overlay/src/shared/auth/post-login-redirect.test.ts ./backend/lock-server/server.test.ts"
   },
   "dependencies": {
-    "@clack/prompts": "^1.9.0"
+    "@clack/prompts": "^1.9.0",
+    "effect": "^4.2.3"
   },
   "engines": {
     "bun": ">=1.2.0"

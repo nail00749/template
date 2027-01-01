@@ -1,27 +1,63 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { z } from 'zod'
+import { Schema } from 'effect'
+import { createEmailSchema, createIsoDateSchema } from '@/shared/lib/schemas'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { toast } from '@/shared/ui/toast'
-import { ZodForm } from './ZodForm'
+import { SchemaForm } from './schema-form/SchemaForm'
 
-const fullWidgetSchema = z.object({
-  title: z.string().min(3, 'Минимум 3 символа').describe('Название шаблона'),
-  ownerEmail: z.string().email('Введите корректный email').describe('Email владельца'),
-  authorId: z.string().min(1, 'Выберите автора').describe('Автор (Relation Combobox)'),
-  reviewerIds: z
-    .array(z.string())
-    .min(1, 'Выберите хотя бы 1 ревьюера')
-    .describe('Ревьюеры (Multi-Relation)'),
-  department: z.enum(['Legal', 'Finance', 'Marketing', 'Executive']).describe('Отдел'),
-  slides: z.number().int().min(1).max(200).describe('Количество слайдов (int)'),
-  budget: z.number().min(0).max(50000).describe('Бюджет $ (decimal)'),
-  publishDate: z.iso.date().describe('Дата публикации (Temporal)'),
-  active: z.boolean().describe('Активный шаблон'),
-  tags: z.array(z.string().min(2)).min(1, 'Добавьте минимум 1 тег').describe('Теги'),
-  breakpoints: z.array(z.number().int()).describe('Контрольные точки (number[])'),
-  metadata: z.record(z.string(), z.string()).describe('Метаданные (key-value)'),
-  description: z.string().max(300).optional().describe('Описание'),
+const fullWidgetSchema = Schema.Struct({
+  title: Schema.String.pipe(
+    Schema.check(Schema.isMinLength(3, { message: 'Минимум 3 символа' })),
+    Schema.annotate({ description: 'Название шаблона' }),
+  ),
+  ownerEmail: createEmailSchema('Введите корректный email').pipe(
+    Schema.annotate({ description: 'Email владельца' }),
+  ),
+  authorId: Schema.String.pipe(
+    Schema.check(Schema.isMinLength(1, { message: 'Выберите автора' })),
+    Schema.annotate({ description: 'Автор (Relation Combobox)' }),
+  ),
+  reviewerIds: Schema.Array(Schema.String).pipe(
+    Schema.check(Schema.isMinLength(1, { message: 'Выберите хотя бы 1 ревьюера' })),
+    Schema.annotate({ description: 'Ревьюеры (Multi-Relation)' }),
+  ),
+  department: Schema.Literals(['Legal', 'Finance', 'Marketing', 'Executive']).pipe(
+    Schema.annotate({ description: 'Отдел' }),
+  ),
+  slides: Schema.Int.pipe(
+    Schema.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(200)),
+    Schema.annotate({ description: 'Количество слайдов (int)' }),
+  ),
+  budget: Schema.Number.pipe(
+    Schema.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(50000)),
+    Schema.annotate({ description: 'Бюджет $ (decimal)' }),
+  ),
+  publishDate: createIsoDateSchema().pipe(
+    Schema.annotate({ description: 'Дата публикации (Temporal)' }),
+  ),
+  active: Schema.Boolean.pipe(Schema.annotate({ description: 'Активный шаблон' })),
+  tags: Schema.Array(Schema.String.pipe(Schema.check(Schema.isMinLength(2)))).pipe(
+    Schema.check(Schema.isMinLength(1, { message: 'Добавьте минимум 1 тег' })),
+    Schema.annotate({ description: 'Теги' }),
+  ),
+  breakpoints: Schema.Array(Schema.Int).pipe(
+    Schema.annotate({ description: 'Контрольные точки (number[])' }),
+  ),
+  metadata: Schema.Record(Schema.String, Schema.String).pipe(
+    Schema.annotate({ description: 'Метаданные (key-value)' }),
+  ),
+  description: Schema.optional(Schema.String.pipe(Schema.check(Schema.isMaxLength(300)))).pipe(
+    Schema.annotate({ description: 'Описание' }),
+  ),
+})
+
+const readOnlySchema = Schema.Struct({
+  title: fullWidgetSchema.fields.title,
+  department: fullWidgetSchema.fields.department,
+  slides: fullWidgetSchema.fields.slides,
+  active: fullWidgetSchema.fields.active,
+  tags: fullWidgetSchema.fields.tags,
 })
 
 const AUTHOR_OPTIONS = [
@@ -31,7 +67,7 @@ const AUTHOR_OPTIONS = [
 ] as const
 
 const meta = {
-  title: 'Forms/ZodForm Auto-Builder',
+  title: 'Forms/SchemaForm Auto-Builder',
   tags: ['autodocs'],
 } satisfies Meta
 
@@ -40,20 +76,20 @@ type Story = StoryObj<typeof meta>
 
 export const AllFieldWidgets: Story = {
   render: function AllWidgetsDemo() {
-    const [result, setResult] = useState<z.infer<typeof fullWidgetSchema> | null>(null)
+    const [result, setResult] = useState<typeof fullWidgetSchema.Type | null>(null)
 
     return (
       <div className="grid max-w-3xl gap-6">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Автогенерация формы из одной Zod v4 схемы</CardTitle>
+            <CardTitle className="text-base">Автогенерация формы из одной Effect Schema</CardTitle>
             <CardDescription>
               Поддерживает int/decimal, email, Temporal ISO date, tags, number[], key-value record,
               одиночный и множественный relation combobox с автовалидацией.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ZodForm
+            <SchemaForm
               schema={fullWidgetSchema}
               columns={2}
               initialValues={{
@@ -84,7 +120,7 @@ export const AllFieldWidgets: Story = {
               }}
               onSubmit={(values) => {
                 setResult(values)
-                toast.success('ZodForm прошла валидацию')
+                toast.success('SchemaForm прошла валидацию')
               }}
             />
           </CardContent>
@@ -110,14 +146,8 @@ export const ReadOnlyLockedState: Story = {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ZodForm
-          schema={fullWidgetSchema.pick({
-            title: true,
-            department: true,
-            slides: true,
-            active: true,
-            tags: true,
-          })}
+        <SchemaForm
+          schema={readOnlySchema}
           readOnly
           initialValues={{
             title: 'NDA Standard Kit',

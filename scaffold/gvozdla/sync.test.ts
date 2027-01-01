@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { chmod, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { applyUpdate, createProject, getStatus, planUpdate } from './sync'
+import { adoptProject, applyUpdate, createProject, getStatus, planUpdate } from './sync'
 
 const temporaryDirectories: Array<string> = []
 const identity = [
@@ -178,6 +178,62 @@ describe('gvozdla project state', () => {
         expect.objectContaining({ path: 'src/shared/lib/format.ts', status: 'deleted' }),
       ]),
     )
+  })
+
+  test('treats a selected feature without an overlay directory as an empty overlay', async () => {
+    const template = await repository()
+    await put(
+      template,
+      'scaffold/features/metadata-only/feature.json',
+      `${JSON.stringify(
+        {
+          id: 'metadata-only',
+          label: 'Metadata only',
+          description: 'Feature with no overlay directory',
+          overwrites: [],
+        },
+        null,
+        2,
+      )}\n`,
+    )
+    const sha = await commit(template, 'add feature without overlay')
+    const root = join(await temp('gvozdla-no-overlay-'), 'app')
+
+    await createProject({
+      checkoutDirectory: template,
+      targetDirectory: root,
+      featureIds: ['metadata-only'],
+      source: { repository: template, ref: sha },
+    })
+
+    const projectConfig = JSON.parse(await readFile(join(root, '.template/project.json'), 'utf8'))
+    expect(projectConfig.features).toEqual(['metadata-only'])
+    expect(await readFile(join(root, 'src/shared/ui/button.tsx'), 'utf8')).toContain(
+      'tone = "blue"',
+    )
+  })
+
+  test('adoptProject rejects a symlink at .template/project.json without writing outside root', async () => {
+    const template = await repository()
+    const sha = await git(template, 'rev-parse', 'HEAD')
+    const root = await temp('gvozdla-adopt-symlink-')
+    const outsideDir = await temp('gvozdla-outside-')
+    const outsideFile = join(outsideDir, 'escaped.json')
+    await writeFile(outsideFile, '{"untouched":true}\n')
+    await mkdir(join(root, '.template'), { recursive: true })
+    await symlink(outsideFile, join(root, '.template/project.json'))
+
+    await expect(
+      adoptProject({
+        projectDirectory: root,
+        checkoutDirectory: template,
+        featureIds: [],
+        source: { repository: template, ref: sha },
+        force: true,
+      }),
+    ).rejects.toThrow(/symbolic link/i)
+
+    expect(await readFile(outsideFile, 'utf8')).toBe('{"untouched":true}\n')
   })
 })
 

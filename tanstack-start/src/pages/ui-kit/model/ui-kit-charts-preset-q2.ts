@@ -1,0 +1,193 @@
+import type { ChartDataset } from './ui-kit-charts-config'
+
+export const PRESET_Q2: ChartDataset = {
+  activity: [
+    { id: 'g-0', month: 'Янв', series: 'generated', value: 64 },
+    { id: 'g-1', month: 'Фев', series: 'generated', value: 52 },
+    { id: 'g-2', month: 'Мар', series: 'generated', value: 94 },
+    { id: 'g-3', month: 'Апр', series: 'generated', value: 72 },
+    { id: 'g-4', month: 'Май', series: 'generated', value: 118 },
+    { id: 'g-5', month: 'Июн', series: 'generated', value: 96 },
+    { id: 'e-0', month: 'Янв', series: 'exported', value: 45 },
+    { id: 'e-1', month: 'Фев', series: 'exported', value: 38 },
+    { id: 'e-2', month: 'Мар', series: 'exported', value: 74 },
+    { id: 'e-3', month: 'Апр', series: 'exported', value: 56 },
+    { id: 'e-4', month: 'Май', series: 'exported', value: 92 },
+    { id: 'e-5', month: 'Июн', series: 'exported', value: 79 },
+  ],
+  depts: [
+    { id: 'legal', dept: 'Legal', count: 58 },
+    { id: 'finance', dept: 'Finance', count: 34 },
+    { id: 'marketing', dept: 'Marketing', count: 62 },
+    { id: 'executive', dept: 'Executive', count: 28 },
+    { id: 'ops', dept: 'Ops', count: 47 },
+  ],
+  donut: [
+    { id: 'legal', label: 'Legal', count: 28, color: 'var(--chart-1)' },
+    { id: 'finance', label: 'Finance', count: 52, color: 'var(--chart-2)' },
+    { id: 'marketing', label: 'Marketing', count: 41, color: 'var(--chart-3)' },
+    { id: 'executive', label: 'Executive', count: 29, color: 'var(--chart-4)' },
+  ],
+  topTemplates: [
+    { id: 't1', name: 'NDA Standard Kit', runs: 98 },
+    { id: 't2', name: 'Quarterly Board Pack', runs: 176 },
+    { id: 't3', name: 'Compliance Brief', runs: 142 },
+    { id: 't4', name: 'Product Launch Deck', runs: 115 },
+  ],
+  stacked: [
+    { month: 'Янв', channel: 'web', value: 32 },
+    { month: 'Янв', channel: 'api', value: 26 },
+    { month: 'Янв', channel: 'batch', value: 14 },
+    { month: 'Фев', channel: 'web', value: 22 },
+    { month: 'Фев', channel: 'api', value: 31 },
+    { month: 'Фев', channel: 'batch', value: 18 },
+    { month: 'Мар', channel: 'web', value: 48 },
+    { month: 'Мар', channel: 'api', value: 24 },
+    { month: 'Мар', channel: 'batch', value: 20 },
+    { month: 'Апр', channel: 'web', value: 35 },
+    { month: 'Апр', channel: 'api', value: 38 },
+    { month: 'Апр', channel: 'batch', value: 24 },
+  ],
+  scatter: [
+    { id: 's1', label: 'NDA Kit', dept: 'Legal', slides: 16, latencyMs: 360, runs: 120 },
+    { id: 's2', label: 'Compliance', dept: 'Legal', slides: 30, latencyMs: 820, runs: 75 },
+    { id: 's3', label: 'Q4 Board', dept: 'Finance', slides: 22, latencyMs: 590, runs: 90 },
+    { id: 's4', label: 'Budget Plan', dept: 'Finance', slides: 36, latencyMs: 1020, runs: 130 },
+    { id: 's5', label: 'Launch Deck', dept: 'Marketing', slides: 14, latencyMs: 410, runs: 60 },
+    { id: 's6', label: 'Brand Book', dept: 'Marketing', slides: 44, latencyMs: 960, runs: 105 },
+  ],
+  hierarchy: [
+    { id: 'h1', path: 'Legal/NDA Kit', group: 'Legal', value: 28 },
+    { id: 'h2', path: 'Legal/Compliance', group: 'Legal', value: 36 },
+    { id: 'h3', path: 'Finance/Q4 Board', group: 'Finance', value: 52 },
+    { id: 'h4', path: 'Finance/Budget', group: 'Finance', value: 31 },
+    { id: 'h5', path: 'Marketing/Launch', group: 'Marketing', value: 48 },
+    { id: 'h6', path: 'Marketing/Brand', group: 'Marketing', value: 29 },
+    { id: 'h7', path: 'Executive/Strategy', group: 'Executive', value: 34 },
+    { id: 'h8', path: 'Ops/Runbooks', group: 'Ops', value: 26 },
+  ],
+  tree: [
+    { id: 'root', parentId: null, label: 'Platform', runs: 310 },
+    { id: 'ingest', parentId: 'root', label: 'Ingest', runs: 175 },
+    { id: 'engine', parentId: 'root', label: 'Engine', runs: 250 },
+    { id: 'export', parentId: 'root', label: 'Export', runs: 220 },
+    { id: 'web', parentId: 'ingest', label: 'Web UI', runs: 94 },
+    { id: 'api', parentId: 'ingest', label: 'REST API', runs: 81 },
+    { id: 'ai', parentId: 'engine', label: 'AI Draft', runs: 158 },
+    { id: 'layout', parentId: 'engine', label: 'Layout', runs: 92 },
+    { id: 'pptx', parentId: 'export', label: 'PPTX', runs: 132 },
+    { id: 'pdf', parentId: 'export', label: 'PDF', runs: 88 },
+  ],
+  sankeyLinks: [
+    { source: 'web', target: 'ai', value: 42 },
+    { source: 'web', target: 'tpl', value: 18 },
+    { source: 'api', target: 'ai', value: 36 },
+    { source: 'api', target: 'tpl', value: 24 },
+    { source: 'batch', target: 'tpl', value: 28 },
+    { source: 'ai', target: 'pptx', value: 48 },
+    { source: 'ai', target: 'pdf', value: 30 },
+    { source: 'tpl', target: 'pptx', value: 26 },
+    { source: 'tpl', target: 'pdf', value: 24 },
+    { source: 'tpl', target: 'archive', value: 20 },
+  ],
+  radar: [
+    { id: 'rc-0', metric: 'Скорость', team: 'core', score: 92 },
+    { id: 'rc-1', metric: 'Качество', team: 'core', score: 88 },
+    { id: 'rc-2', metric: 'SLA', team: 'core', score: 97 },
+    { id: 'rc-3', metric: 'Автомат.', team: 'core', score: 90 },
+    { id: 'rc-4', metric: 'Дизайн', team: 'core', score: 84 },
+    { id: 'rc-5', metric: 'Надёжн.', team: 'core', score: 96 },
+    { id: 'rg-0', metric: 'Скорость', team: 'growth', score: 85 },
+    { id: 'rg-1', metric: 'Качество', team: 'growth', score: 89 },
+    { id: 'rg-2', metric: 'SLA', team: 'growth', score: 82 },
+    { id: 'rg-3', metric: 'Автомат.', team: 'growth', score: 94 },
+    { id: 'rg-4', metric: 'Дизайн', team: 'growth', score: 96 },
+    { id: 'rg-5', metric: 'Надёжн.', team: 'growth', score: 86 },
+  ],
+  heatmap: [
+    { id: 'hm-0-0', day: 'Пн', slot: '09:00', value: 48 },
+    { id: 'hm-0-1', day: 'Пн', slot: '12:00', value: 82 },
+    { id: 'hm-0-2', day: 'Пн', slot: '15:00', value: 64 },
+    { id: 'hm-0-3', day: 'Пн', slot: '18:00', value: 72 },
+    { id: 'hm-0-4', day: 'Пн', slot: '21:00', value: 34 },
+    { id: 'hm-1-0', day: 'Вт', slot: '09:00', value: 62 },
+    { id: 'hm-1-1', day: 'Вт', slot: '12:00', value: 94 },
+    { id: 'hm-1-2', day: 'Вт', slot: '15:00', value: 81 },
+    { id: 'hm-1-3', day: 'Вт', slot: '18:00', value: 58 },
+    { id: 'hm-1-4', day: 'Вт', slot: '21:00', value: 28 },
+    { id: 'hm-2-0', day: 'Ср', slot: '09:00', value: 38 },
+    { id: 'hm-2-1', day: 'Ср', slot: '12:00', value: 76 },
+    { id: 'hm-2-2', day: 'Ср', slot: '15:00', value: 95 },
+    { id: 'hm-2-3', day: 'Ср', slot: '18:00', value: 84 },
+    { id: 'hm-2-4', day: 'Ср', slot: '21:00', value: 42 },
+    { id: 'hm-3-0', day: 'Чт', slot: '09:00', value: 52 },
+    { id: 'hm-3-1', day: 'Чт', slot: '12:00', value: 88 },
+    { id: 'hm-3-2', day: 'Чт', slot: '15:00', value: 91 },
+    { id: 'hm-3-3', day: 'Чт', slot: '18:00', value: 66 },
+    { id: 'hm-3-4', day: 'Чт', slot: '21:00', value: 31 },
+    { id: 'hm-4-0', day: 'Пт', slot: '09:00', value: 45 },
+    { id: 'hm-4-1', day: 'Пт', slot: '12:00', value: 79 },
+    { id: 'hm-4-2', day: 'Пт', slot: '15:00', value: 58 },
+    { id: 'hm-4-3', day: 'Пт', slot: '18:00', value: 41 },
+    { id: 'hm-4-4', day: 'Пт', slot: '21:00', value: 19 },
+    { id: 'hm-5-0', day: 'Сб', slot: '09:00', value: 21 },
+    { id: 'hm-5-1', day: 'Сб', slot: '12:00', value: 36 },
+    { id: 'hm-5-2', day: 'Сб', slot: '15:00', value: 44 },
+    { id: 'hm-5-3', day: 'Сб', slot: '18:00', value: 29 },
+    { id: 'hm-5-4', day: 'Сб', slot: '21:00', value: 16 },
+    { id: 'hm-6-0', day: 'Вс', slot: '09:00', value: 14 },
+    { id: 'hm-6-1', day: 'Вс', slot: '12:00', value: 26 },
+    { id: 'hm-6-2', day: 'Вс', slot: '15:00', value: 34 },
+    { id: 'hm-6-3', day: 'Вс', slot: '18:00', value: 27 },
+    { id: 'hm-6-4', day: 'Вс', slot: '21:00', value: 22 },
+  ],
+}
+
+export function randomizeDataset(base: ChartDataset): ChartDataset {
+  const rand = (min: number, max: number) => Math.round(min + Math.random() * (max - min))
+  const webAi = rand(18, 48)
+  const webTpl = rand(12, 34)
+  const apiAi = rand(14, 42)
+  const apiTpl = rand(12, 32)
+  const batchTpl = rand(12, 34)
+  const aiTotal = webAi + apiAi
+  const tplTotal = webTpl + apiTpl + batchTpl
+  const aiPptx = Math.round(aiTotal * (0.5 + Math.random() * 0.2))
+  const aiPdf = Math.max(6, aiTotal - aiPptx)
+  const tplPptx = Math.round(tplTotal * (0.35 + Math.random() * 0.2))
+  const tplPdf = Math.round(tplTotal * 0.35)
+  const tplArchive = Math.max(6, tplTotal - tplPptx - tplPdf)
+
+  return {
+    activity: base.activity.map((row) => ({
+      ...row,
+      value: row.series === 'generated' ? rand(35, 120) : rand(20, 90),
+    })),
+    depts: base.depts.map((row) => ({ ...row, count: rand(15, 70) })),
+    donut: base.donut.map((row) => ({ ...row, count: rand(12, 65) })),
+    topTemplates: base.topTemplates.map((row) => ({ ...row, runs: rand(50, 190) })),
+    stacked: base.stacked.map((row) => ({ ...row, value: rand(8, 52) })),
+    scatter: base.scatter.map((row) => ({
+      ...row,
+      slides: rand(8, 46),
+      latencyMs: rand(280, 1180),
+      runs: rand(35, 130),
+    })),
+    hierarchy: base.hierarchy.map((row) => ({ ...row, value: rand(14, 62) })),
+    tree: base.tree.map((row) => ({ ...row, runs: rand(45, 290) })),
+    sankeyLinks: [
+      { source: 'web', target: 'ai', value: webAi },
+      { source: 'web', target: 'tpl', value: webTpl },
+      { source: 'api', target: 'ai', value: apiAi },
+      { source: 'api', target: 'tpl', value: apiTpl },
+      { source: 'batch', target: 'tpl', value: batchTpl },
+      { source: 'ai', target: 'pptx', value: aiPptx },
+      { source: 'ai', target: 'pdf', value: aiPdf },
+      { source: 'tpl', target: 'pptx', value: tplPptx },
+      { source: 'tpl', target: 'pdf', value: tplPdf },
+      { source: 'tpl', target: 'archive', value: tplArchive },
+    ],
+    radar: base.radar.map((row) => ({ ...row, score: rand(55, 98) })),
+    heatmap: base.heatmap.map((row) => ({ ...row, value: rand(8, 98) })),
+  }
+}

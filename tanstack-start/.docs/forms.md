@@ -5,15 +5,15 @@ Import from `@/shared/ui/form`.
 ## Required Pattern
 
 ```tsx
+import { Schema } from 'effect'
 import { Form, useAppForm } from '@/shared/ui/form'
 import { requiredString } from '@/shared/lib/schemas'
-import { z } from 'zod'
 
-const schema = z.object({
+const schema = Schema.Struct({
   name: requiredString,
 })
 
-type FormValues = z.infer<typeof schema>
+type FormValues = typeof schema.Type
 
 const defaultValues: FormValues = {
   name: '',
@@ -21,7 +21,7 @@ const defaultValues: FormValues = {
 
 const form = useAppForm({
   defaultValues,
-  validators: { onSubmit: schema },
+  validators: { onSubmit: Schema.toStandardSchemaV1(schema) },
   onSubmit: async ({ value }) => {
     await mutation.mutateAsync(value)
   },
@@ -76,7 +76,7 @@ function EditItemForm({ item }: { item: Item }) {
   этого монтируй форму через key (`<EditItemForm key={item.id} item={item} />`)
   или в отдельном компоненте, который создаётся после загрузки.
 - **Не создавай** форму с пустыми defaultValues и потом не заполняй её — это
-  ломает `validators.onSubmit` (Zod сравнит с дефолтами).
+  ломает `validators.onSubmit` (Effect Schema сравнит с дефолтами).
 - При сабмите — всегда `mutateAsync`, потом `toast.success` +
   `void queryClient.invalidateQueries({ queryKey: entityKeys.all })` (обычно
   делается в `onSuccess` mutation).
@@ -91,17 +91,17 @@ section. Types are inferred from the schema and options.
 ```tsx
 // profile-form-options.ts
 import { formOptions } from '@tanstack/react-form'
+import { Schema } from 'effect'
 import { requiredString } from '@/shared/lib/schemas'
-import { z } from 'zod'
 
-export const profileSchema = z.object({
+export const profileSchema = Schema.Struct({
   fullName: requiredString,
   email: requiredString,
-  address: z.object({
+  address: Schema.Struct({
     city: requiredString,
     street: requiredString,
   }),
-  emergencyContact: z.object({
+  emergencyContact: Schema.Struct({
     name: requiredString,
     phone: requiredString,
   }),
@@ -113,8 +113,8 @@ export const profileFormOpts = formOptions({
     email: '',
     address: { city: '', street: '' },
     emergencyContact: { name: '', phone: '' },
-  } satisfies z.infer<typeof profileSchema>,
-  validators: { onSubmit: profileSchema },
+  } satisfies typeof profileSchema.Type,
+  validators: { onSubmit: Schema.toStandardSchemaV1(profileSchema) },
 })
 ```
 
@@ -201,13 +201,13 @@ a string into form state. Use `mode="integer"` when decimal separators are not
 allowed:
 
 ```tsx
-const schema = z.object({
-  amount: z.number().positive().nullable().refine((value) => value !== null, {
-    message: 'Обязательное поле',
-  }),
-  count: z.number().int().nonnegative().nullable().refine((value) => value !== null, {
-    message: 'Обязательное поле',
-  }),
+const schema = Schema.Struct({
+  amount: Schema.NullOr(
+    Schema.Number.pipe(Schema.check(Schema.isGreaterThan(0))),
+  ).pipe(Schema.check(Schema.makeFilter((value) => value !== null || 'Обязательное поле'))),
+  count: Schema.NullOr(
+    Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))),
+  ).pipe(Schema.check(Schema.makeFilter((value) => value !== null || 'Обязательное поле'))),
 })
 
 const defaultValues = {
@@ -223,7 +223,7 @@ const defaultValues = {
 </form.AppField>
 ```
 
-The Zod schema owns required, range, and business validation. Numeric form state
+The Effect Schema owns required, range, and business validation. Numeric form state
 contains only `number | null`, never a numeric string. Do not use `valueType` on
 `TextFieldForm` or call `Number(...)` again in `onSubmit`.
 
@@ -332,16 +332,19 @@ remove, and reorder controls; the feature owns item fields and API mapping.
 Use `requiredString` from `@/shared/lib/schemas` for non-empty string fields:
 
 ```ts
+import { Schema } from 'effect'
 import { requiredString } from '@/shared/lib/schemas'
 
-const schema = z.object({
+const schema = Schema.Struct({
   name: requiredString,
-  label: requiredString.max(50, { message: 'Максимум 50 символов' }),
-  description: z.string(), // optional — plain z.string() is fine
+  label: requiredString.pipe(
+    Schema.check(Schema.isMaxLength(50, { message: 'Максимум 50 символов' })),
+  ),
+  description: Schema.String, // optional — plain Schema.String is fine
 })
 ```
 
-Never write `z.string().min(1, { message: 'Обязательное поле' })` manually.
+Never write `Schema.String.pipe(Schema.check(Schema.isMinLength(1, { message: 'Обязательное поле' })))` manually.
 
 ## Rules
 
@@ -362,8 +365,8 @@ Never write `z.string().min(1, { message: 'Обязательное поле' })
 - Render `form.SubmitButton` inside the shared `Form`
 - Use `form.FormErrorSummary` for long forms; do not duplicate its error list or
   focus behavior locally
-- One Zod schema per form — it's the single source of truth
-- Use `requiredString` for required string fields — not raw `z.string().min(1)`
+- One Effect Schema per form (`Schema.toStandardSchemaV1`) — it's the single source of truth
+- Use `requiredString` for required string fields — not raw `Schema.String` + `isMinLength(1)`
 - For form loading states, follow the common `Skeleton` loading rule from
   `.docs/ui.md` and match the final form layout
 - After creating an entity, navigate to its detail page when that route exists;

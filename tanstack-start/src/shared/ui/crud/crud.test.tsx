@@ -1,12 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { Effect, Schema, SchemaGetter } from 'effect'
 import { IntlayerProvider } from 'react-intlayer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { z } from 'zod'
+import { createEmailSchema, createUrlSchema, fileSchema } from '@/shared/lib/schemas'
 import {
   CrudResource,
-  ZodForm,
-  buildZodFormDefaults,
-  introspectZodObject,
+  SchemaForm,
+  buildSchemaFormDefaults,
+  introspectSchema,
   resolveRelationOption,
 } from './index'
 
@@ -22,49 +23,67 @@ const AUTHORS = [
   { value: 'a2', label: 'Dmitry Volkov', badge: 'Finance', description: 'Finance reviewer' },
 ] as const
 
-const richSchema = z.object({
-  title: z.string().min(2, 'Title too short'),
-  authorId: z.string().min(1),
-  priority: z.enum(['low', 'high']),
-  slides: z.number().int().min(1).max(100),
-  rating: z.number().min(0).max(5).multipleOf(0.1),
-  published: z.boolean().default(false),
-  scores: z.array(z.number().int().min(1)).default([]),
-  tags: z.array(z.string()).default([]),
-  meta: z.object({
-    code: z.string().min(2),
+const richSchema = Schema.Struct({
+  title: Schema.String.pipe(Schema.check(Schema.isMinLength(2, { message: 'Title too short' }))),
+  authorId: Schema.String.pipe(Schema.check(Schema.isMinLength(1))),
+  priority: Schema.Literals(['low', 'high']),
+  slides: Schema.Int.pipe(
+    Schema.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(100)),
+  ),
+  rating: Schema.Number.pipe(
+    Schema.check(
+      Schema.isGreaterThanOrEqualTo(0),
+      Schema.isLessThanOrEqualTo(5),
+      Schema.isMultipleOf(0.1),
+    ),
+  ),
+  published: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  scores: Schema.Array(Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(1)))).pipe(
+    Schema.withDecodingDefault(Effect.succeed([] as readonly number[])),
+  ),
+  tags: Schema.Array(Schema.String).pipe(
+    Schema.withDecodingDefault(Effect.succeed([] as readonly string[])),
+  ),
+  meta: Schema.Struct({
+    code: Schema.String.pipe(Schema.check(Schema.isMinLength(2))),
   }),
-  period: z
-    .object({
-      from: z.date().optional(),
-      to: z.date().optional(),
-    })
-    .optional(),
-  reviewerIds: z.array(z.string()).default([]),
-  headers: z.record(z.string(), z.string()).default({}),
-  channel: z
-    .discriminatedUnion('kind', [
-      z.object({ kind: z.literal('email'), address: z.email() }),
-      z.object({ kind: z.literal('webhook'), url: z.url() }),
-    ])
-    .optional(),
-  milestones: z
-    .array(
-      z.object({
-        name: z.string().min(1),
-        hours: z.number().int().min(1),
-      }),
-    )
-    .default([]),
+  period: Schema.optional(
+    Schema.Struct({
+      from: Schema.optional(Schema.Date),
+      to: Schema.optional(Schema.Date),
+    }),
+  ),
+  reviewerIds: Schema.Array(Schema.String).pipe(
+    Schema.withDecodingDefault(Effect.succeed([] as readonly string[])),
+  ),
+  headers: Schema.Record(Schema.String, Schema.String).pipe(
+    Schema.withDecodingDefault(Effect.succeed({} as Readonly<Record<string, string>>)),
+  ),
+  channel: Schema.optional(
+    Schema.Union([
+      Schema.Struct({ kind: Schema.Literal('email'), address: createEmailSchema() }),
+      Schema.Struct({ kind: Schema.Literal('webhook'), url: createUrlSchema() }),
+    ]),
+  ),
+  milestones: Schema.Array(
+    Schema.Struct({
+      name: Schema.String.pipe(Schema.check(Schema.isMinLength(1))),
+      hours: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(1))),
+    }),
+  ).pipe(
+    Schema.withDecodingDefault(
+      Effect.succeed([] as ReadonlyArray<{ readonly name: string; readonly hours: number }>),
+    ),
+  ),
 })
 
 afterEach(() => {
   cleanup()
 })
 
-describe('Zod v4 CRUD & Form builder (advanced types & relations)', () => {
+describe('Effect Schema CRUD & Form builder (advanced types & relations)', () => {
   it('introspects ints, decimals, number-list, nested objects, object-list and relations', () => {
-    const fields = introspectZodObject(richSchema, {
+    const fields = introspectSchema(richSchema, {
       authorId: { relation: { options: AUTHORS } },
       reviewerIds: { relation: { options: AUTHORS } },
     })
@@ -97,7 +116,7 @@ describe('Zod v4 CRUD & Form builder (advanced types & relations)', () => {
     expect(byName.channel?.discriminator).toBe('kind')
     expect(byName.channel?.unionBranches?.map((b) => b.value)).toEqual(['email', 'webhook'])
 
-    const defaults = buildZodFormDefaults(fields)
+    const defaults = buildSchemaFormDefaults(fields)
     expect(defaults.authorId).toBe('a1')
     expect(defaults.reviewerIds).toEqual([])
     expect(defaults.headers).toEqual({})
@@ -108,14 +127,14 @@ describe('Zod v4 CRUD & Form builder (advanced types & relations)', () => {
     expect(defaults.milestones).toEqual([])
   })
 
-  it('validates and submits ZodForm with nested objects and number arrays', async () => {
+  it('validates and submits SchemaForm with nested objects and number arrays', async () => {
     const onSubmit = vi.fn()
     render(
       <IntlayerProvider
         locale="en"
         isCookieEnabled={false}
       >
-        <ZodForm
+        <SchemaForm
           schema={richSchema}
           fields={{ authorId: { relation: { options: AUTHORS } } }}
           onSubmit={onSubmit}
@@ -190,5 +209,61 @@ describe('Zod v4 CRUD & Form builder (advanced types & relations)', () => {
     const sheet = await screen.findByRole('dialog')
     expect(within(sheet).getByText('LEG-9')).toBeTruthy()
     expect(within(sheet).getByText('Review')).toBeTruthy()
+  })
+
+  it('introspects fileSchema as file widget and Schema.Array(fileSchema) as files widget', () => {
+    const uploadSchema = Schema.Struct({
+      document: fileSchema,
+      attachments: Schema.Array(fileSchema),
+    })
+
+    const fields = introspectSchema(uploadSchema)
+    const byName = Object.fromEntries(fields.map((f) => [f.name, f]))
+
+    expect(byName.document?.widget).toBe('file')
+    expect(byName.attachments?.widget).toBe('files')
+  })
+
+  it('displays field errors for async Effect schemas in SchemaForm', async () => {
+    const asyncSlug = Schema.String.pipe(
+      Schema.decodeTo(Schema.String, {
+        decode: SchemaGetter.checkEffect((value) =>
+          Effect.promise(async () => {
+            await Promise.resolve()
+            return value === 'taken' ? 'Slug already taken' : true
+          }),
+        ),
+        encode: SchemaGetter.passthrough(),
+      }),
+    )
+
+    const asyncSchema = Schema.Struct({
+      slug: asyncSlug,
+    })
+
+    const onSubmit = vi.fn()
+    render(
+      <IntlayerProvider
+        locale="en"
+        isCookieEnabled={false}
+      >
+        <SchemaForm
+          schema={asyncSchema}
+          initialValues={{ slug: 'taken' }}
+          onSubmit={onSubmit}
+        />
+      </IntlayerProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Slug already taken')).toBeTruthy()
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText(/^Slug/), { target: { value: 'available' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith({ slug: 'available' })
+    })
   })
 })

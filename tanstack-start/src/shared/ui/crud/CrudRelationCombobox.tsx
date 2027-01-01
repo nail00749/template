@@ -11,7 +11,7 @@ import {
   useComboboxAnchor,
 } from '@/shared/ui/combobox'
 import { useRelationOptions } from './useRelationOptions'
-import type { CrudRelationConfig, CrudRelationOption } from './zod-introspect'
+import type { CrudRelationConfig, CrudRelationOption } from './schema-introspect'
 
 export interface CrudRelationComboboxProps {
   id?: string

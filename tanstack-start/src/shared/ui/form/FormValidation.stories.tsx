@@ -1,49 +1,75 @@
 import { useMemo, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { DateRange } from 'react-day-picker'
-import { z } from 'zod'
+import { Schema } from 'effect'
+import { createEmailSchema } from '@/shared/lib/schemas'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { toast } from '@/shared/ui/toast'
 import type { AsyncComboboxOption } from './AsyncComboboxFieldForm'
 import { Form, useAppForm } from './index'
 
-const registrationSchema = z
-  .object({
-    fullName: z.string().trim().min(2, 'Введите имя (минимум 2 символа)'),
-    email: z.string().trim().email('Некорректный формат email'),
-    password: z
-      .string()
-      .min(8, 'Пароль должен содержать минимум 8 символов')
-      .regex(/[A-Z]/, 'Добавьте хотя бы одну заглавную букву')
-      .regex(/\d/, 'Добавьте хотя бы одну цифру'),
-    confirmPassword: z.string().min(1, 'Повторите пароль'),
-    department: z.string().min(1, 'Выберите отдел'),
-    slideQuota: z
-      .number()
-      .int('Квота должна быть целым числом')
-      .min(10, 'Минимум 10 слайдов')
-      .max(500, 'Максимум 500 слайдов')
-      .nullable()
-      .refine((val) => val !== null, { message: 'Укажите числовое значение квоты' }),
-    priority: z.string().min(1, 'Выберите приоритет'),
-    publishDate: z
-      .date()
-      .nullable()
-      .refine((val) => val !== null, { message: 'Выберите дату публикации' }),
-    reportRange: z.custom<DateRange | undefined>(),
-    bio: z.string().max(200, 'Максимум 200 символов'),
-    enableLocks: z.boolean(),
-    acceptTerms: z.boolean().refine((val) => val, {
-      message: 'Необходимо принять политику обработки данных',
-    }),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ['confirmPassword'],
-    message: 'Пароли не совпадают',
-  })
+const registrationSchema = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    fullName: Schema.Trim.pipe(
+      Schema.check(Schema.isMinLength(2, { message: 'Введите имя (минимум 2 символа)' })),
+    ),
+    email: createEmailSchema('Некорректный формат email'),
+    password: Schema.String.pipe(
+      Schema.check(
+        Schema.isMinLength(8, { message: 'Пароль должен содержать минимум 8 символов' }),
+        Schema.isPattern(/[A-Z]/, { message: 'Добавьте хотя бы одну заглавную букву' }),
+        Schema.isPattern(/\d/, { message: 'Добавьте хотя бы одну цифру' }),
+      ),
+    ),
+    confirmPassword: Schema.String.pipe(
+      Schema.check(Schema.isMinLength(1, { message: 'Повторите пароль' })),
+    ),
+    department: Schema.String.pipe(
+      Schema.check(Schema.isMinLength(1, { message: 'Выберите отдел' })),
+    ),
+    slideQuota: Schema.NullOr(
+      Schema.Number.pipe(
+        Schema.check(
+          Schema.isInt({ message: 'Квота должна быть целым числом' }),
+          Schema.isGreaterThanOrEqualTo(10, { message: 'Минимум 10 слайдов' }),
+          Schema.isLessThanOrEqualTo(500, { message: 'Максимум 500 слайдов' }),
+        ),
+      ),
+    ).pipe(
+      Schema.check(Schema.makeFilter((val) => val !== null || 'Укажите числовое значение квоты')),
+    ),
+    priority: Schema.String.pipe(
+      Schema.check(Schema.isMinLength(1, { message: 'Выберите приоритет' })),
+    ),
+    publishDate: Schema.NullOr(Schema.Date).pipe(
+      Schema.check(Schema.makeFilter((val) => val !== null || 'Выберите дату публикации')),
+    ),
+    reportRange: Schema.declare<DateRange | undefined>(
+      (_value): _value is DateRange | undefined => true,
+    ),
+    bio: Schema.String.pipe(
+      Schema.check(Schema.isMaxLength(200, { message: 'Максимум 200 символов' })),
+    ),
+    enableLocks: Schema.Boolean,
+    acceptTerms: Schema.Boolean.pipe(
+      Schema.check(
+        Schema.makeFilter((val) => val || 'Необходимо принять политику обработки данных'),
+      ),
+    ),
+  }).pipe(
+    Schema.check(
+      Schema.makeFilter((data) => {
+        if (data.password === data.confirmPassword) {
+          return true
+        }
+        return { path: ['confirmPassword'], issue: 'Пароли не совпадают' }
+      }),
+    ),
+  ),
+)
 
 const meta = {
-  title: 'Forms/TanStack Form & Zod Validation',
+  title: 'Forms/TanStack Form & Effect Schema Validation',
   tags: ['autodocs'],
 } satisfies Meta
 
@@ -86,7 +112,7 @@ export const FullValidatedForm: Story = {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
-              Полная форма с Zod v4 валидацией и сводкой ошибок
+              Полная форма с Effect Schema валидацией и сводкой ошибок
             </CardTitle>
             <CardDescription>
               Нажмите «Отправить» сразу, чтобы увидеть FormErrorSummary, подсветку невалидных полей
@@ -238,17 +264,21 @@ interface ReviewerItem {
   email: string
 }
 
-const reviewersSchema = z.object({
-  reviewers: z
-    .array(
-      z.object({
-        id: z.string(),
-        name: z.string().trim().min(2, 'Укажите имя ревьюера'),
-        email: z.string().trim().email('Некорректный email'),
-      }),
-    )
-    .min(1, 'Добавьте хотя бы одного ревьюера'),
-})
+const reviewersSchema = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    reviewers: Schema.mutable(
+      Schema.Array(
+        Schema.Struct({
+          id: Schema.String,
+          name: Schema.Trim.pipe(
+            Schema.check(Schema.isMinLength(2, { message: 'Укажите имя ревьюера' })),
+          ),
+          email: createEmailSchema('Некорректный email'),
+        }),
+      ),
+    ).pipe(Schema.check(Schema.isMinLength(1, { message: 'Добавьте хотя бы одного ревьюера' }))),
+  }),
+)
 
 export const DynamicFieldArray: Story = {
   render: function FieldArrayDemo() {
@@ -275,7 +305,7 @@ export const DynamicFieldArray: Story = {
           </CardTitle>
           <CardDescription>
             Добавление, удаление, перестановка элементов вверх/вниз и проверка каждого поля через
-            Zod.
+            Effect Schema.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -359,9 +389,13 @@ export const AsyncComboboxSearch: Story = {
     const form = useAppForm({
       defaultValues: { ownerId: '' },
       validators: {
-        onSubmit: z.object({
-          ownerId: z.string().min(1, 'Выберите ответственного'),
-        }),
+        onSubmit: Schema.toStandardSchemaV1(
+          Schema.Struct({
+            ownerId: Schema.String.pipe(
+              Schema.check(Schema.isMinLength(1, { message: 'Выберите ответственного' })),
+            ),
+          }),
+        ),
       },
       onSubmit: ({ value }) => {
         const user = ALL_USERS.find((u) => u.value === value.ownerId)

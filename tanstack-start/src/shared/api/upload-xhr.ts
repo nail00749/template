@@ -1,3 +1,4 @@
+import { Effect } from 'effect'
 import { ApiError, parseDates } from './errors'
 
 export interface UploadProgressEvent {
@@ -46,7 +47,9 @@ function tryParseJson(text: string): unknown {
   }
 }
 
-export function uploadWithXhr<T>(options: XhrUploadOptions): Promise<T> {
+export function uploadWithXhrEffect<T>(
+  options: XhrUploadOptions,
+): Effect.Effect<T, ApiError | DOMException> {
   const {
     url,
     method,
@@ -58,9 +61,9 @@ export function uploadWithXhr<T>(options: XhrUploadOptions): Promise<T> {
     onUploadProgress,
   } = options
 
-  return new Promise<T>((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException('The upload was aborted.', 'AbortError'))
+  return Effect.callback<T, ApiError | DOMException>((resume, fiberSignal) => {
+    if (signal?.aborted || fiberSignal.aborted) {
+      resume(Effect.fail(new DOMException('The upload was aborted.', 'AbortError')))
       return
     }
 
@@ -90,14 +93,14 @@ export function uploadWithXhr<T>(options: XhrUploadOptions): Promise<T> {
       })
     }
 
+    const handleAbort = () => {
+      xhr.abort()
+    }
+
     const cleanupSignal = () => {
       if (signal) {
         signal.removeEventListener('abort', handleAbort)
       }
-    }
-
-    const handleAbort = () => {
-      xhr.abort()
     }
 
     if (signal) {
@@ -125,19 +128,19 @@ export function uploadWithXhr<T>(options: XhrUploadOptions): Promise<T> {
 
       if (xhr.status >= 200 && xhr.status < 300) {
         if (xhr.status === 204) {
-          resolve(undefined as T)
+          resume(Effect.succeed(undefined as T))
           return
         }
         if (responseType === 'blob' || responseType === 'arraybuffer') {
-          resolve(xhr.response as T)
+          resume(Effect.succeed(xhr.response as T))
           return
         }
         if (responseType === 'text') {
-          resolve(xhr.responseText as T)
+          resume(Effect.succeed(xhr.responseText as T))
           return
         }
         const parsed = tryParseJson(xhr.responseText)
-        resolve(parseDates(parsed) as T)
+        resume(Effect.succeed(parseDates(parsed) as T))
         return
       }
 
@@ -146,41 +149,52 @@ export function uploadWithXhr<T>(options: XhrUploadOptions): Promise<T> {
           ? undefined
           : tryParseJson(xhr.responseText)
 
-      reject(
-        new ApiError({
-          message: xhr.statusText || `Request failed with status ${xhr.status}`,
-          status: xhr.status,
-          data: errorData,
-          headers: responseHeaders,
-        }),
+      resume(
+        Effect.fail(
+          new ApiError({
+            message: xhr.statusText || `Request failed with status ${xhr.status}`,
+            status: xhr.status,
+            data: errorData,
+            headers: responseHeaders,
+          }),
+        ),
       )
     })
 
     xhr.addEventListener('error', () => {
       cleanupSignal()
-      reject(
-        new ApiError({
-          message: 'Network error during file upload',
-          isNetworkError: true,
-        }),
+      resume(
+        Effect.fail(
+          new ApiError({
+            message: 'Network error during file upload',
+            isNetworkError: true,
+          }),
+        ),
       )
     })
 
     xhr.addEventListener('timeout', () => {
       cleanupSignal()
-      reject(
-        new ApiError({
-          message: 'Upload request timed out',
-          isNetworkError: true,
-        }),
+      resume(
+        Effect.fail(
+          new ApiError({
+            message: 'Upload request timed out',
+            isNetworkError: true,
+          }),
+        ),
       )
     })
 
     xhr.addEventListener('abort', () => {
       cleanupSignal()
-      reject(new DOMException('The upload was aborted.', 'AbortError'))
+      resume(Effect.fail(new DOMException('The upload was aborted.', 'AbortError')))
     })
 
     xhr.send(body as XMLHttpRequestBodyInit | null)
+
+    return Effect.sync(() => {
+      cleanupSignal()
+      xhr.abort()
+    })
   })
 }

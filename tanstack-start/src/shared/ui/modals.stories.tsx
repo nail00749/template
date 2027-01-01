@@ -10,7 +10,7 @@ import {
   ShieldAlertIcon,
   SparklesIcon,
 } from 'lucide-react'
-import { z } from 'zod'
+import { Schema } from 'effect'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,17 +59,23 @@ import {
 } from './sheet'
 import { toast } from './toast'
 
-const modalFormSchema = z.object({
-  title: z.string().trim().min(3, 'Минимум 3 символа'),
-  department: z.string().min(1, 'Выберите отдел'),
-  slides: z
-    .number()
-    .int()
-    .min(1, 'Минимум 1 слайд')
-    .max(200, 'Максимум 200 слайдов')
-    .nullable()
-    .refine((v) => v !== null, { message: 'Укажите число слайдов' }),
-})
+const modalFormSchema = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    title: Schema.Trim.pipe(Schema.check(Schema.isMinLength(3, { message: 'Минимум 3 символа' }))),
+    department: Schema.String.pipe(
+      Schema.check(Schema.isMinLength(1, { message: 'Выберите отдел' })),
+    ),
+    slides: Schema.NullOr(
+      Schema.Number.pipe(
+        Schema.check(
+          Schema.isInt(),
+          Schema.isGreaterThanOrEqualTo(1, { message: 'Минимум 1 слайд' }),
+          Schema.isLessThanOrEqualTo(200, { message: 'Максимум 200 слайдов' }),
+        ),
+      ),
+    ).pipe(Schema.check(Schema.makeFilter((v) => v !== null || 'Укажите число слайдов'))),
+  }),
+)
 
 interface CustomStackedModalProps {
   level: number
@@ -247,7 +253,7 @@ export const DialogWithFormValidation: Story = {
             render={
               <Button>
                 <SparklesIcon className="size-4" />
-                Модалка с формой и Zod-валидацией
+                Модалка с формой и Effect Schema валидацией
               </Button>
             }
           />

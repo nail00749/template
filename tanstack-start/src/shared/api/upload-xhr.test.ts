@@ -1,6 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { runEffect } from '@/shared/lib/effect'
 import { isAbortError, isApiError } from './errors'
-import { uploadWithXhr } from './upload-xhr'
+import { uploadWithXhrEffect } from './upload-xhr'
+
+vi.mock('@/shared/config/env', () => ({
+  env: {
+    SERVER_URL: 'http://localhost:3000',
+    SERVER_API_BASE_URL: undefined,
+    NODE_EXTRA_CA_CERTS: undefined,
+    VITE_APP_TITLE: undefined,
+    VITE_API_BASE_URL: 'https://api.example.test',
+    VITE_AUTH_HEADER: 'session',
+    VITE_RECORD_LOCK_WS_URL: undefined,
+    NODE_ENV: 'development',
+  },
+}))
 
 class MockXMLHttpRequest {
   static lastInstance: MockXMLHttpRequest | null = null
@@ -89,7 +103,7 @@ afterEach(() => {
   MockXMLHttpRequest.lastInstance = null
 })
 
-describe('uploadWithXhr', () => {
+describe('uploadWithXhrEffect', () => {
   it('reports upload progress, skips FormData content-type, and parses ISO dates in JSON responses', async () => {
     globalThis.XMLHttpRequest = MockXMLHttpRequest as unknown as typeof XMLHttpRequest
 
@@ -97,13 +111,15 @@ describe('uploadWithXhr', () => {
     formData.append('file', new File(['hello'], 'deck.pptx'))
     const onUploadProgress = vi.fn()
 
-    const promise = uploadWithXhr<{ id: string; created_at: Date }>({
-      url: 'https://api.example.test/api/v1/admin/templates',
-      method: 'POST',
-      body: formData,
-      headers: new Headers({ 'Content-Type': 'multipart/form-data', 'X-Trace': '123' }),
-      onUploadProgress,
-    })
+    const promise = runEffect(
+      uploadWithXhrEffect<{ id: string; created_at: Date }>({
+        url: 'https://api.example.test/api/v1/admin/templates',
+        method: 'POST',
+        body: formData,
+        headers: new Headers({ 'Content-Type': 'multipart/form-data', 'X-Trace': '123' }),
+        onUploadProgress,
+      }),
+    )
 
     const xhr = MockXMLHttpRequest.lastInstance
     expect(xhr).not.toBeNull()
@@ -125,11 +141,13 @@ describe('uploadWithXhr', () => {
   it('normalizes non-2xx responses into ApiError with parsed payload', async () => {
     globalThis.XMLHttpRequest = MockXMLHttpRequest as unknown as typeof XMLHttpRequest
 
-    const promise = uploadWithXhr({
-      url: 'https://api.example.test/api/v1/admin/templates',
-      method: 'POST',
-      body: new FormData(),
-    })
+    const promise = runEffect(
+      uploadWithXhrEffect({
+        url: 'https://api.example.test/api/v1/admin/templates',
+        method: 'POST',
+        body: new FormData(),
+      }),
+    )
 
     MockXMLHttpRequest.lastInstance?.emitLoad(
       409,
@@ -138,7 +156,7 @@ describe('uploadWithXhr', () => {
 
     try {
       await promise
-      throw new Error('Expected uploadWithXhr to reject')
+      throw new Error('Expected uploadWithXhrEffect to reject')
     } catch (error) {
       expect(isApiError(error)).toBe(true)
       if (isApiError(error)) {
@@ -152,18 +170,21 @@ describe('uploadWithXhr', () => {
     globalThis.XMLHttpRequest = MockXMLHttpRequest as unknown as typeof XMLHttpRequest
 
     const controller = new AbortController()
-    const promise = uploadWithXhr({
-      url: 'https://api.example.test/api/v1/admin/templates',
-      method: 'POST',
-      body: new FormData(),
-      signal: controller.signal,
-    })
+    const promise = runEffect(
+      uploadWithXhrEffect({
+        url: 'https://api.example.test/api/v1/admin/templates',
+        method: 'POST',
+        body: new FormData(),
+        signal: controller.signal,
+      }),
+      { signal: controller.signal },
+    )
 
     controller.abort()
 
     try {
       await promise
-      throw new Error('Expected uploadWithXhr to reject on abort')
+      throw new Error('Expected uploadWithXhrEffect to reject on abort')
     } catch (error) {
       expect(isAbortError(error)).toBe(true)
       expect(MockXMLHttpRequest.lastInstance?.aborted).toBe(true)

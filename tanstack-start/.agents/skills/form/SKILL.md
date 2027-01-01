@@ -2,7 +2,7 @@
 name: form
 description: >
   Build or change a form in the tanstack-start frontend with useAppForm, the
-  shared <Form> wrapper, Zod v4 schemas and shared field components. Use for
+  shared <Form> wrapper, Effect Schema (`Schema.toStandardSchemaV1`) and shared field components. Use for
   create/edit forms, composite forms with withForm, numeric, combobox, async
   combobox, radio and field-array fields, and form submit/error behavior.
 ---
@@ -20,7 +20,7 @@ Contracts (authoritative, read before writing code):
 ## Steps
 
 1. Check `@/shared/ui/form/index.ts` for available field components.
-2. Write one Zod schema; infer `FormValues` with `z.infer`.
+2. Write one Effect `Schema`; infer `FormValues` with `typeof schema.Type` and pass `Schema.toStandardSchemaV1(schema)` to `validators.onSubmit`.
 3. Type `defaultValues` (`satisfies FormValues`): `''` for text/select/combobox/
    radio, `false` for booleans, `null` for number/date/file.
 4. `useAppForm({ defaultValues, validators: { onSubmit: schema }, onSubmit })`;

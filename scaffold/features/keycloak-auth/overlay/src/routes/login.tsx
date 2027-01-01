@@ -1,16 +1,25 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { z } from 'zod'
+import { Effect, Option, Schema, SchemaTransformation } from 'effect'
 import { meQueryOptions } from '@/entities/session'
 import { LoginPage } from '@/pages/login'
 import { consumePostLoginRedirect, normalizePostLoginRedirect } from '@/shared/auth'
 
-const loginSearchSchema = z.object({
-  redirect: z
-    .string()
-    .optional()
-    .catch(undefined)
-    .transform((value) => normalizePostLoginRedirect(value)),
-})
+const redirectSearchField = Schema.UndefinedOr(Schema.String).pipe(
+  Schema.catchDecoding(() => Effect.succeed(Option.some(undefined))),
+  Schema.decodeTo(
+    Schema.UndefinedOr(Schema.String),
+    SchemaTransformation.transform({
+      decode: (value) => normalizePostLoginRedirect(value),
+      encode: (value) => value,
+    }),
+  ),
+)
+
+const loginSearchSchema = Schema.toStandardSchemaV1(
+  Schema.Struct({
+    redirect: Schema.optional(redirectSearchField),
+  }),
+)
 
 export const Route = createFileRoute('/login')({
   head: () => ({ meta: [{ title: 'Вход — Admin Panel' }] }),

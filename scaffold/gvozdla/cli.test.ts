@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test } from 'bun:test'
+import { Effect } from 'effect'
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { parseAdoptArgs, parseSyncArgs } from './cli'
+import { parseAdoptArgs, parseSyncArgs, readLegacyTemplateMetadataEffect } from './cli'
 
 const temporaryDirectories: string[] = []
 afterEach(async () => {
@@ -71,6 +72,51 @@ describe('gvozdla command arguments', () => {
     expect(() => parseSyncArgs('status', ['--only', 'ui'])).toThrow()
     expect(() => parseSyncArgs('status', ['--ref', 'main'])).toThrow('--remote')
     expect(() => parseSyncArgs('status', ['--dry-run'])).toThrow()
+  })
+
+  test('reads legacy .template.json fields tolerantly when individual fields are corrupted', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gvozdla-legacy-meta-'))
+    temporaryDirectories.push(dir)
+
+    await writeFile(
+      join(dir, '.template.json'),
+      JSON.stringify({
+        source: {
+          repository: 'https://example.com/repo.git',
+          ref: 12345,
+        },
+        features: ['keycloak-auth'],
+      }),
+    )
+    expect(await Effect.runPromise(readLegacyTemplateMetadataEffect(dir))).toEqual({
+      repository: 'https://example.com/repo.git',
+      features: ['keycloak-auth'],
+    })
+
+    await writeFile(
+      join(dir, '.template.json'),
+      JSON.stringify({
+        source: 'not-an-object',
+        features: ['mock-api'],
+      }),
+    )
+    expect(await Effect.runPromise(readLegacyTemplateMetadataEffect(dir))).toEqual({
+      features: ['mock-api'],
+    })
+
+    await writeFile(
+      join(dir, '.template.json'),
+      JSON.stringify({
+        source: {
+          repository: 42,
+          ref: 'release/v2',
+        },
+        features: 'invalid-features',
+      }),
+    )
+    expect(await Effect.runPromise(readLegacyTemplateMetadataEffect(dir))).toEqual({
+      ref: 'release/v2',
+    })
   })
 })
 

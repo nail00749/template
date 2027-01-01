@@ -1,10 +1,11 @@
 import { StrictMode } from 'react'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   RecordLockProvider,
   createBroadcastLockTransport,
   createRecordLockStore,
+  createWebSocketLockTransport,
   useRecordLock,
   useRecordLockState,
   useResourceLocks,
@@ -236,5 +237,66 @@ describe('record-lock distributed locking', () => {
     expect(store.getResourceSnapshot('template').has('rec-holder')).toBe(false)
 
     store.destroy()
+  })
+
+  it('notifies reconnect listeners on first ws.onopen and never resurrects after destroy()', () => {
+    const instances: FakeWebSocket[] = []
+    class FakeWebSocket {
+      static readonly CONNECTING = 0
+      static readonly OPEN = 1
+      static readonly CLOSING = 2
+      static readonly CLOSED = 3
+
+      readyState = FakeWebSocket.CONNECTING
+      onopen: (() => void) | null = null
+      onmessage: ((event: MessageEvent<string>) => void) | null = null
+      onclose: (() => void) | null = null
+      sent: string[] = []
+
+      constructor(readonly url: string) {
+        instances.push(this)
+      }
+
+      send(data: string) {
+        this.sent.push(data)
+      }
+
+      addEventListener() {}
+      removeEventListener() {}
+
+      close() {
+        this.readyState = FakeWebSocket.CLOSED
+        this.onclose?.()
+      }
+
+      triggerOpen() {
+        this.readyState = FakeWebSocket.OPEN
+        this.onopen?.()
+      }
+    }
+
+    const originalWs = globalThis.WebSocket
+    globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
+
+    try {
+      const transport = createWebSocketLockTransport('ws://localhost:4100/locks')
+      const onReconnect = vi.fn()
+      transport.onReconnect?.(onReconnect)
+
+      const unsub = transport.subscribe('template', () => {})
+      expect(instances).toHaveLength(1)
+
+      instances[0]?.triggerOpen()
+      expect(onReconnect).toHaveBeenCalledTimes(1)
+
+      transport.destroy?.()
+      unsub()
+
+      // Subsequent subscribe must not open a new WebSocket after destroy()
+      transport.subscribe('template', () => {})
+      expect(instances).toHaveLength(1)
+    } finally {
+      globalThis.WebSocket = originalWs
+    }
   })
 })

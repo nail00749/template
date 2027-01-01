@@ -100,11 +100,13 @@ action has a meaningful independent responsibility or is reused; do not create
 a feature for every button. Screen orchestration lives in `pages/*/model`,
 with JSX in `pages/*/ui`.
 
-The `shared/api/admin/{endpoints,model}` and
-`shared/api/auth/{endpoints,model}` trees contain Orval output. These files are
-moved byte-identically during the migration and must never be edited by hand.
-Handwritten `shared/api/admin.ts` and `shared/api/auth.ts` provide the focused
-client/type facade. Future regeneration still requires `OPENAPI_URL`.
+The `shared/api/admin/generated.ts` and `shared/api/auth/generated.ts` files
+contain `@effect/openapi-generator` output, while legacy
+`shared/api/admin/{endpoints,model}` and `shared/api/auth/{endpoints,model}`
+trees remain in transitional read-only mode until migrated. None of these
+generated files may be edited by hand. Handwritten `shared/api/admin.ts` and
+`shared/api/auth.ts` provide the focused client/type facades. Regeneration
+requires `OPENAPI_URL`.
 
 ## Routes and app wiring
 
@@ -130,8 +132,9 @@ Server-only code uses `*.server.ts` or `createIsomorphicFn`; browser APIs must
 not execute during SSR. Read environment values only through
 `@/shared/config/env`. Never expose server secrets or disable TLS validation.
 
-Never edit `routeTree.gen.ts` or any Orval endpoint/model. Change route
-source files and run the project's generators when regeneration is required.
+Never edit `routeTree.gen.ts` or any generated API client/model (`generated.ts`,
+`endpoints/**`, `model/**`). Change route source files and run the project's
+generators when regeneration is required.
 
 ## Automated checks
 

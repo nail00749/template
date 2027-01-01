@@ -71,19 +71,18 @@ export const Route = createFileRoute('/admin/contracts/')({
 })
 ```
 
-## `.catch()` Rules
+## Fallback / Default Rules
 
 TanStack Router parses search params as JSON before validation, so top-level
-numbers and booleans arrive as `number`/`boolean`, not only as strings. With Zod
-v4, pass the schema directly to `validateSearch`; no adapter or coercion is
-needed.
+numbers and booleans arrive as `number`/`boolean`, not only as strings. With
+Effect `Schema` (`Schema.toStandardSchemaV1` or a `validateSearch` wrapper),
+normalize malformed user-editable URL values to safe fallbacks:
 
-- Optional string params: `.optional().catch(undefined)`
-- Optional enums: `.enum([...]).optional().catch(undefined)`
-- Numbers: `z.number().int().min(1).catch(1)`
-- Booleans: `z.boolean().catch(false)`
-- Never use `z.coerce.boolean()` here: if a non-Router string reaches it, the
-  string `'false'` coerces to `true`.
+- Optional string params: `Schema.optional(Schema.String)`
+- Optional literals: `Schema.optional(Schema.Literals([...]))`
+- Numbers: `Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(1)))` with safe fallback to `1`
+- Booleans: `Schema.Boolean` with safe fallback to `false`
+- Never coerce arbitrary strings to boolean (`'false'` must not become `true`).
 
 Use `.catch(fallback)` for user-editable URLs so malformed values recover to a
 safe state. Use `.default()` only when invalid input should throw into the
@@ -153,7 +152,7 @@ const link = linkOptions({
 
 ## Rules
 
-- Always `validateSearch` with Zod — never read raw `window.location.search`
+- Always `validateSearch` with Effect `Schema` — never read raw `window.location.search`
 - Always `.catch()` on every field — no field should throw on invalid input
 - Use `Route.useSearch()`, not `useRouterState`
 - Read Route params/search only in route files; page/widget entry points

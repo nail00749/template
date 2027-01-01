@@ -1,53 +1,132 @@
-import { createEnv } from '@t3-oss/env-core'
-import { z } from 'zod'
+import { Schema } from 'effect'
 
-export const env = createEnv({
-  server: {
-    SERVER_URL: z.string(),
-    SERVER_API_BASE_URL: z.string().optional(),
-    NODE_EXTRA_CA_CERTS: z.string().optional(),
-  },
+export interface AppEnv {
+  readonly SERVER_URL: string
+  readonly SERVER_API_BASE_URL: string | undefined
+  readonly NODE_EXTRA_CA_CERTS: string | undefined
+  readonly VITE_APP_TITLE: string | undefined
+  readonly VITE_API_BASE_URL: string
+  readonly VITE_AUTH_HEADER: string
+  readonly VITE_RECORD_LOCK_WS_URL: string | undefined
+  readonly NODE_ENV: 'development' | 'production'
+}
 
-  /**
-   * The prefix that client-side variables must have. This is enforced both at
-   * a type-level and at runtime.
-   */
-  clientPrefix: 'VITE_',
+export interface LoadEnvRuntime {
+  readonly isServer?: boolean
+  readonly processEnv?: Record<string, string | undefined>
+  readonly metaEnv?: Record<string, unknown>
+}
 
-  client: {
-    VITE_APP_TITLE: z.string().min(1).optional(),
-    VITE_API_BASE_URL: z.url(),
-    VITE_AUTH_HEADER: z.string().default('session'),
-    VITE_RECORD_LOCK_WS_URL: z.url().optional(),
-  },
-  shared: {
-    NODE_ENV: z.enum(['development', 'production']),
-  },
+const UrlString = Schema.String.pipe(
+  Schema.check(
+    Schema.makeFilter((value) => {
+      try {
+        new URL(value)
+        return true
+      } catch {
+        return 'Invalid URL'
+      }
+    }),
+  ),
+)
 
-  /**
-   * What object holds the environment variables at runtime. This is usually
-   * `process.env` or `import.meta.env`.
-   */
-  runtimeEnv: {
-    SERVER_URL: process.env.SERVER_URL,
-    SERVER_API_BASE_URL: process.env.SERVER_API_BASE_URL,
-    NODE_EXTRA_CA_CERTS: process.env.NODE_EXTRA_CA_CERTS,
-    NODE_ENV: process.env.NODE_ENV,
-    ...import.meta.env,
-  },
-
-  /**
-   * By default, this library will feed the environment variables directly to
-   * the Zod validator.
-   *
-   * This means that if you have an empty string for a value that is supposed
-   * to be a number (e.g. `PORT=` in a ".env" file), Zod will incorrectly flag
-   * it as a type mismatch violation. Additionally, if you have an empty string
-   * for a value that is supposed to be a string with a default value (e.g.
-   * `DOMAIN=` in an ".env" file), the default value will never be applied.
-   *
-   * In order to solve these issues, we recommend that all new projects
-   * explicitly specify this option as true.
-   */
-  emptyStringAsUndefined: true,
+const ClientEnvSchema = Schema.Struct({
+  VITE_APP_TITLE: Schema.optional(Schema.NonEmptyString),
+  VITE_API_BASE_URL: UrlString,
+  VITE_AUTH_HEADER: Schema.optional(Schema.String),
+  VITE_RECORD_LOCK_WS_URL: Schema.optional(UrlString),
 })
+
+const ServerEnvSchema = Schema.Struct({
+  SERVER_URL: Schema.String,
+  SERVER_API_BASE_URL: Schema.optional(Schema.String),
+  NODE_EXTRA_CA_CERTS: Schema.optional(Schema.String),
+})
+
+const SharedEnvSchema = Schema.Struct({
+  NODE_ENV: Schema.Literals(['development', 'production']),
+})
+
+function normalizeRuntimeEnv(raw: Record<string, unknown>): Record<string, unknown> {
+  const normalized: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    // Match emptyStringAsUndefined behavior so empty .env entries fall back to defaults/undefined.
+    normalized[key] = value === '' ? undefined : value
+  }
+  return normalized
+}
+
+function resolveNodeEnv(
+  isServer: boolean,
+  processEnv: Record<string, string | undefined> | undefined,
+  metaEnv: Record<string, unknown>,
+): unknown {
+  if (!isServer) {
+    return metaEnv.PROD ? 'production' : 'development'
+  }
+
+  const rawNodeEnv = processEnv && processEnv.NODE_ENV !== '' ? processEnv.NODE_ENV : undefined
+
+  if (rawNodeEnv === undefined) {
+    return metaEnv.PROD ? 'production' : 'development'
+  }
+
+  if (rawNodeEnv === 'test') {
+    return 'development'
+  }
+
+  return rawNodeEnv
+}
+
+export function loadEnv(runtime?: LoadEnvRuntime): AppEnv {
+  const isServer = runtime?.isServer ?? typeof window === 'undefined'
+  const processEnv =
+    runtime && 'processEnv' in runtime
+      ? runtime.processEnv
+      : typeof process !== 'undefined'
+        ? process.env
+        : undefined
+  const metaEnv: Record<string, unknown> = runtime?.metaEnv ?? import.meta.env
+
+  const rawEnv = normalizeRuntimeEnv({
+    ...(processEnv
+      ? {
+          SERVER_URL: processEnv.SERVER_URL,
+          SERVER_API_BASE_URL: processEnv.SERVER_API_BASE_URL,
+          NODE_EXTRA_CA_CERTS: processEnv.NODE_EXTRA_CA_CERTS,
+        }
+      : {}),
+    ...metaEnv,
+    NODE_ENV: resolveNodeEnv(isServer, processEnv, metaEnv),
+  })
+
+  const client = Schema.decodeUnknownSync(ClientEnvSchema)(rawEnv)
+  const shared = Schema.decodeUnknownSync(SharedEnvSchema)(rawEnv)
+
+  if (isServer) {
+    const server = Schema.decodeUnknownSync(ServerEnvSchema)(rawEnv)
+    return {
+      SERVER_URL: server.SERVER_URL,
+      SERVER_API_BASE_URL: server.SERVER_API_BASE_URL,
+      NODE_EXTRA_CA_CERTS: server.NODE_EXTRA_CA_CERTS,
+      VITE_APP_TITLE: client.VITE_APP_TITLE,
+      VITE_API_BASE_URL: client.VITE_API_BASE_URL,
+      VITE_AUTH_HEADER: client.VITE_AUTH_HEADER ?? 'session',
+      VITE_RECORD_LOCK_WS_URL: client.VITE_RECORD_LOCK_WS_URL,
+      NODE_ENV: shared.NODE_ENV,
+    }
+  }
+
+  return {
+    SERVER_URL: undefined as unknown as string,
+    SERVER_API_BASE_URL: undefined,
+    NODE_EXTRA_CA_CERTS: undefined,
+    VITE_APP_TITLE: client.VITE_APP_TITLE,
+    VITE_API_BASE_URL: client.VITE_API_BASE_URL,
+    VITE_AUTH_HEADER: client.VITE_AUTH_HEADER ?? 'session',
+    VITE_RECORD_LOCK_WS_URL: client.VITE_RECORD_LOCK_WS_URL,
+    NODE_ENV: shared.NODE_ENV,
+  }
+}
+
+export const env: AppEnv = loadEnv()

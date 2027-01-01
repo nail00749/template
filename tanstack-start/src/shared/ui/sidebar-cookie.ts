@@ -1,8 +1,10 @@
 import { createServerFn } from '@tanstack/react-start'
-import { z } from 'zod'
+import { Schema } from 'effect'
 
 export const SIDEBAR_COOKIE_NAME = 'sidebar_state'
 export const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
+
+const sidebarOpenValidator = Schema.toStandardSchemaV1(Schema.Boolean)
 
 export function resolveSidebarState(value: unknown): boolean {
   if (value === 'false' || value === false) {
@@ -17,7 +19,7 @@ export const getSidebarOpen = createServerFn({ method: 'GET' }).handler(async ()
 })
 
 export const setSidebarOpen = createServerFn({ method: 'POST' })
-  .validator(z.boolean())
+  .validator(sidebarOpenValidator)
   .handler(async ({ data }) => {
     const { getRequestProtocol, setCookie } = await import('@tanstack/react-start/server')
     setCookie(SIDEBAR_COOKIE_NAME, String(data), {

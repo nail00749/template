@@ -1,3 +1,5 @@
+import { Data } from 'effect'
+
 const ISO_DATE_REGEXP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/
 
 function isIsoDateString(value: unknown): value is string {
@@ -34,21 +36,25 @@ export interface ApiErrorOptions<T = unknown> {
   cause?: unknown
 }
 
-export class ApiError<T = unknown> extends Error {
-  readonly status: number | undefined
-  readonly data: T | undefined
-  readonly headers: Headers | undefined
-  readonly response: Response | undefined
+export class ApiError<T = unknown> extends Data.TaggedError('ApiError')<{
+  readonly message: string
+  readonly status?: number | undefined
+  readonly data?: T | undefined
+  readonly headers?: Headers | undefined
+  readonly response?: Response | undefined
   readonly isNetworkError: boolean
-
+  readonly cause?: unknown
+}> {
   constructor(options: ApiErrorOptions<T>) {
-    super(options.message, { cause: options.cause })
-    this.name = 'ApiError'
-    this.status = options.status
-    this.data = options.data
-    this.headers = options.headers
-    this.response = options.response
-    this.isNetworkError = Boolean(options.isNetworkError)
+    super({
+      message: options.message,
+      status: options.status,
+      data: options.data,
+      headers: options.headers,
+      response: options.response,
+      isNetworkError: Boolean(options.isNetworkError),
+      cause: options.cause,
+    })
   }
 }
 

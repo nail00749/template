@@ -1,14 +1,30 @@
 {
-  "ignorePatterns": [".intlayer/**", "vendor/**"],
+  "ignorePatterns": [".intlayer/**", "vendor/**", "src/shared/api/*/generated.ts"],
   "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
   "jsPlugins": ["@shadcn/lint"],
   "rules": {
+    "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }],
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
     "jsx-a11y/prefer-tag-over-role": "off",
     "jsx-a11y/control-has-associated-label": "off"
   },
   "overrides": [
+    {
+      "files": [
+        "**/*.test.{ts,tsx}",
+        "**/*.stories.{ts,tsx}",
+        "**/*.content.ts",
+        "e2e/**/*.ts",
+        "scripts/**/*.ts",
+        "src/routeTree.gen.ts",
+        "src/shared/api/admin/**",
+        "src/shared/api/auth/**"
+      ],
+      "rules": {
+        "max-lines": "off"
+      }
+    },
     {
       "files": ["src/shared/ui/label.tsx"],
       "rules": {

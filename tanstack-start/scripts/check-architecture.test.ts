@@ -97,4 +97,14 @@ describe('FSD import boundaries', () => {
       ]),
     )
   })
+
+  it('rejects direct imports of shared/api/admin/generated from entities', () => {
+    const root = fixture({
+      'entities/item/index.ts': "export { client } from './api'",
+      'entities/item/api.ts':
+        "import { make } from '@/shared/api/admin/generated'; export const client = make",
+      'shared/api/admin/generated.ts': 'export const make = () => ({})',
+    })
+    expect(checkArchitecture(root)).toEqual([expect.stringContaining('focused shared/api')])
+  })
 })

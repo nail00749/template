@@ -47,7 +47,7 @@ try {
 ```
 
 Never use `error.message` directly. Use `getMessageFromError(error)` for
-`ApiError`/unknown error shapes (`isApiError` from `@/shared/api/errors`).
+`ApiError` (`Data.TaggedError('ApiError')`) / unknown error shapes (`isApiError` from `@/shared/api/errors`).
 
 ## Root error boundary
 
